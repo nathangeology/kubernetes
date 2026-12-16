@@ -17,7 +17,9 @@ limitations under the License.
 package poddeletion
 
 import (
+	"fmt"
 	"math"
+	"math/rand"
 	"reflect"
 	"testing"
 
@@ -73,6 +75,39 @@ func prefSlice(namespace, name, parent string, scores ...lifecyclev1alpha1.PodDe
 
 func score(podName string, uid types.UID, value int32) lifecyclev1alpha1.PodDeletionScore {
 	return lifecyclev1alpha1.PodDeletionScore{PodName: podName, UID: uid, Score: value}
+}
+
+// cappedFixture returns count slices labelled with parent, named parent-00
+// upwards so that name order matches index order. Every slice scores pod-1 at
+// 10 except the last by name, which scores pod-1 at 900 and pod-2 at 500.
+func cappedFixture(parent string, count int) []*lifecyclev1alpha1.PodDeletionPreferenceSlice {
+	out := make([]*lifecyclev1alpha1.PodDeletionPreferenceSlice, 0, count)
+	for i := 0; i < count; i++ {
+		name := fmt.Sprintf("%s-%02d", parent, i)
+		if i == count-1 {
+			out = append(out, prefSlice(testNamespace, name, parent,
+				score("pod-1", pod1UID, 900), score("pod-2", pod2UID, 500)))
+			continue
+		}
+		out = append(out, prefSlice(testNamespace, name, parent, score("pod-1", pod1UID, 10)))
+	}
+	return out
+}
+
+// elevenSlicesScoring returns eleven slices labelled with parent and named
+// prefix-00 to prefix-10. The first ten score pod at value, the eleventh scores
+// pod-3 at 900.
+func elevenSlicesScoring(prefix, parent, podName string, uid types.UID, value int32) []*lifecyclev1alpha1.PodDeletionPreferenceSlice {
+	out := make([]*lifecyclev1alpha1.PodDeletionPreferenceSlice, 0, 11)
+	for i := 0; i < 11; i++ {
+		name := fmt.Sprintf("%s-%02d", prefix, i)
+		if i == 10 {
+			out = append(out, prefSlice(testNamespace, name, parent, score("pod-3", pod3UID, 900)))
+			continue
+		}
+		out = append(out, prefSlice(testNamespace, name, parent, score(podName, uid, value)))
+	}
+	return out
 }
 
 func TestResolveScores(t *testing.T) {
@@ -356,6 +391,69 @@ func TestResolveScores(t *testing.T) {
 			},
 			want: Scores{pod1UID: 1, pod2UID: 1000},
 		},
+		{
+			name: "nine slices on one preference are all read",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+			},
+			slices: cappedFixture("pref-a", 9),
+			want:   Scores{pod1UID: 900, pod2UID: 500},
+		},
+		{
+			name: "exactly ten slices on one preference are all read",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+			},
+			slices: cappedFixture("pref-a", MaxSlicesPerPreference),
+			want:   Scores{pod1UID: 900, pod2UID: 500},
+		},
+		{
+			name: "the eleventh slice of a preference by name is ignored",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+			},
+			slices: cappedFixture("pref-a", MaxSlicesPerPreference+1),
+			want:   Scores{pod1UID: 10},
+		},
+		{
+			name: "fifty slices on one preference read only the first ten by name",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+			},
+			slices: cappedFixture("pref-a", 50),
+			want:   Scores{pod1UID: 10},
+		},
+		{
+			name: "the cap counts the slices named by one preference, not the slices in the namespace",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+				preference(testNamespace, "pref-a-again", actorA, controllerRef(targetKind, targetUID)),
+			},
+			slices: append(
+				elevenSlicesScoring("pref-a", "pref-a", "pod-1", pod1UID, 100),
+				elevenSlicesScoring("pref-z", "pref-a-again", "pod-2", pod2UID, 200)...),
+			want: Scores{pod1UID: 100, pod2UID: 200},
+		},
+		{
+			name: "two actors each read ten slices of their own preference",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+				preference(testNamespace, "pref-b", actorB, controllerRef(targetKind, targetUID)),
+			},
+			slices: append(
+				cappedFixture("pref-a", MaxSlicesPerPreference+1),
+				cappedFixture("pref-b", MaxSlicesPerPreference+1)...),
+			want: Scores{pod1UID: 20},
+		},
+		{
+			name: "slices beyond the cap are ignored even when they name a pod no readable slice names",
+			preferences: []*lifecyclev1alpha1.PodDeletionPreference{
+				preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+			},
+			slices: append(cappedFixture("pref-a", MaxSlicesPerPreference),
+				prefSlice(testNamespace, "pref-a-99", "pref-a", score("pod-3", pod3UID, 1000))),
+			want: Scores{pod1UID: 900, pod2UID: 500},
+		},
 	}
 
 	for _, tc := range testCases {
@@ -426,6 +524,48 @@ func TestResolveScoresIsDeterministic(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestResolveScoresIsDeterministicUnderTheSliceCap(t *testing.T) {
+	preferences := []*lifecyclev1alpha1.PodDeletionPreference{
+		preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+		preference(testNamespace, "pref-b", actorB, controllerRef(targetKind, targetUID)),
+	}
+	shuffled := append(
+		cappedFixture("pref-a", MaxSlicesPerPreference+4),
+		cappedFixture("pref-b", MaxSlicesPerPreference+4)...)
+	want := Scores{pod1UID: 20}
+
+	random := rand.New(rand.NewSource(1))
+	for i := 0; i < 64; i++ {
+		random.Shuffle(len(shuffled), func(a, b int) {
+			shuffled[a], shuffled[b] = shuffled[b], shuffled[a]
+		})
+		got := ResolveScores(targetKind, targetUID, preferences, shuffled)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("permutation %d: ResolveScores() = %v, want %v", i, got, want)
+		}
+	}
+}
+
+func TestResolveScoresDoesNotReorderInputs(t *testing.T) {
+	preferences := []*lifecyclev1alpha1.PodDeletionPreference{
+		preference(testNamespace, "pref-a", actorA, controllerRef(targetKind, targetUID)),
+	}
+	slices := cappedFixture("pref-a", MaxSlicesPerPreference+1)
+	for i, j := 0, len(slices)-1; i < j; i, j = i+1, j-1 {
+		slices[i], slices[j] = slices[j], slices[i]
+	}
+	want := make([]*lifecyclev1alpha1.PodDeletionPreferenceSlice, len(slices))
+	copy(want, slices)
+
+	ResolveScores(targetKind, targetUID, preferences, slices)
+
+	for i := range slices {
+		if slices[i] != want[i] {
+			t.Fatalf("input order changed at %d: got %s, want %s", i, slices[i].Name, want[i].Name)
+		}
 	}
 }
 

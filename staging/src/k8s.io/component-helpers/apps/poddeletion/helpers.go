@@ -23,6 +23,7 @@ package poddeletion
 
 import (
 	"math"
+	"sort"
 
 	lifecyclev1alpha1 "k8s.io/api/lifecycle/v1alpha1"
 	"k8s.io/apimachinery/pkg/types"
@@ -32,6 +33,11 @@ import (
 // the pod is preferred for deletion. A pod with no entry carries no opinion and
 // is neutral.
 type Scores map[types.UID]int32
+
+// MaxSlicesPerPreference is the number of PodDeletionPreferenceSlice objects
+// ResolveScores reads for one PodDeletionPreference. The slices labelled with a
+// preference are ordered by name and the rest are ignored.
+const MaxSlicesPerPreference = 10
 
 // ResolveScores merges the scores that PodDeletionPreference actors published for
 // the pods of one controller. It returns nil when no actor scored any pod.
@@ -46,6 +52,11 @@ type Scores map[types.UID]int32
 // every preference that actor holds on this controller. Across actors the scores
 // for a pod UID are added and all actors count equally. The sum saturates at the
 // int32 bounds rather than wrapping. An entry with an empty UID is dropped.
+//
+// At most MaxSlicesPerPreference slices are read for one preference. The slices
+// labelled with a preference are ordered by name and the rest are ignored, so
+// the result is a function of the input objects and not of the order a lister
+// returns them in. Two preferences held by one actor get that many each.
 //
 // The result holds only the pod UIDs that at least one actor scored. Callers look
 // up the pods they hold and read a missing UID as no opinion, so an entry naming
@@ -66,7 +77,7 @@ func ResolveScores(targetKind string, targetUID types.UID, preferences []*lifecy
 		actorByPreference[preference.Namespace+"/"+preference.Name] = preference.Spec.Actor
 	}
 
-	highestByActor := make(map[string]Scores)
+	slicesByPreference := make(map[string][]*lifecyclev1alpha1.PodDeletionPreferenceSlice, len(actorByPreference))
 	for _, slice := range slices {
 		if slice == nil {
 			continue
@@ -75,21 +86,33 @@ func ResolveScores(targetKind string, targetUID types.UID, preferences []*lifecy
 		if !ok {
 			continue
 		}
-		actor, ok := actorByPreference[slice.Namespace+"/"+parent]
-		if !ok {
+		key := slice.Namespace + "/" + parent
+		if _, ok := actorByPreference[key]; !ok {
 			continue
 		}
+		slicesByPreference[key] = append(slicesByPreference[key], slice)
+	}
+
+	highestByActor := make(map[string]Scores)
+	for key, group := range slicesByPreference {
+		sort.Slice(group, func(i, j int) bool { return group[i].Name < group[j].Name })
+		if len(group) > MaxSlicesPerPreference {
+			group = group[:MaxSlicesPerPreference]
+		}
+		actor := actorByPreference[key]
 		highest := highestByActor[actor]
 		if highest == nil {
-			highest = make(Scores, len(slice.Spec.Scores))
+			highest = make(Scores)
 			highestByActor[actor] = highest
 		}
-		for _, entry := range slice.Spec.Scores {
-			if entry.UID == "" {
-				continue
-			}
-			if current, seen := highest[entry.UID]; !seen || entry.Score > current {
-				highest[entry.UID] = entry.Score
+		for _, slice := range group {
+			for _, entry := range slice.Spec.Scores {
+				if entry.UID == "" {
+					continue
+				}
+				if current, seen := highest[entry.UID]; !seen || entry.Score > current {
+					highest[entry.UID] = entry.Score
+				}
 			}
 		}
 	}
