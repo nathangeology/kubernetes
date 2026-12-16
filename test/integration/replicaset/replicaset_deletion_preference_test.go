@@ -19,6 +19,7 @@ package replicaset
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"sort"
 	"testing"
 	"time"
@@ -37,13 +38,16 @@ import (
 	clientset "k8s.io/client-go/kubernetes"
 	typedv1 "k8s.io/client-go/kubernetes/typed/core/v1"
 	restclient "k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
 	featuregatetesting "k8s.io/component-base/featuregate/testing"
 	"k8s.io/component-helpers/apps/poddeletion"
 	"k8s.io/ktesting"
 	kubeapiservertesting "k8s.io/kubernetes/cmd/kube-apiserver/app/testing"
+	kubecontrollermanagertesting "k8s.io/kubernetes/cmd/kube-controller-manager/app/testing"
 	"k8s.io/kubernetes/pkg/controller/replicaset"
 	"k8s.io/kubernetes/pkg/features"
 	"k8s.io/kubernetes/test/integration/framework"
+	"k8s.io/kubernetes/test/utils/kubeconfig"
 	"k8s.io/utils/ptr"
 )
 
@@ -320,23 +324,24 @@ func applyRestartCounts(t *testing.T, podClient typedv1.PodInterface, pods []v1.
 // ReplicaSet through separate object trees both count, and neither erases the
 // other. The fixture is built so the summed order differs from the order either
 // actor's scores alone would produce.
-func TestPodDeletionPreferenceMultiActor(t *testing.T) {
-	fixtureA := actorFixture{
-		actor: preferenceActorA,
-		name:  "actor-a",
-		slices: []scoreByPod{
-			{0: 500, 2: 300},
-			{0: 200, 3: 400},
-		},
-	}
-	fixtureB := actorFixture{
-		actor: preferenceActorB,
-		name:  "actor-b",
-		slices: []scoreByPod{
-			{1: 450, 2: 300},
-		},
-	}
+var fixtureA = actorFixture{
+	actor: preferenceActorA,
+	name:  "actor-a",
+	slices: []scoreByPod{
+		{0: 500, 2: 300},
+		{0: 200, 3: 400},
+	},
+}
 
+var fixtureB = actorFixture{
+	actor: preferenceActorB,
+	name:  "actor-b",
+	slices: []scoreByPod{
+		{1: 450, 2: 300},
+	},
+}
+
+func TestPodDeletionPreferenceMultiActor(t *testing.T) {
 	aAlone := fixtureA.published()
 	bAlone := fixtureB.published()
 	summed := sumScores(aAlone, bAlone)
@@ -623,5 +628,96 @@ func TestPodDeletionPreferenceGateOnWithoutRuntimeConfig(t *testing.T) {
 	}
 	if synced := informerFactory.Lifecycle().V1alpha1().PodDeletionPreferences().Informer().HasSynced(); synced {
 		t.Errorf("preference informer HasSynced = true, want false: the group is not served")
+	}
+}
+
+// writeKubeConfig renders a rest config to a kubeconfig file, the only form the
+// kube-controller-manager accepts.
+func writeKubeConfig(t *testing.T, restConfig *restclient.Config) string {
+	t.Helper()
+	clientConfig := kubeconfig.CreateKubeConfig(restConfig)
+	path := filepath.Join(t.TempDir(), "kubeconfig.yaml")
+	if err := clientcmd.WriteToFile(*clientConfig, path); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// TestPodDeletionPreferenceKCMPath is R3b. It runs the real
+// kube-controller-manager, so the feature gate goes through real KCM flag
+// parsing and the ReplicaSet controller authenticates as its own service
+// account, which is the only rung where the bootstrap RBAC rules are live.
+func TestPodDeletionPreferenceKCMPath(t *testing.T) {
+	featuregatetesting.SetFeatureGateDuringTest(t, utilfeature.DefaultFeatureGate, features.PodDeletionPreference, true)
+	tCtx := ktesting.Init(t)
+
+	apiServerFlags := append(framework.DefaultTestServerFlags(),
+		"--authorization-mode=RBAC",
+		"--runtime-config=lifecycle.k8s.io/v1alpha1=true",
+	)
+	server := kubeapiservertesting.StartTestServerOrDie(t, nil, apiServerFlags, framework.SharedEtcd())
+	t.Cleanup(server.TearDownFn)
+
+	kcm := kubecontrollermanagertesting.StartTestServerOrDie(t, tCtx, []string{
+		"--kubeconfig=" + writeKubeConfig(t, server.ClientConfig),
+		"--controllers=replicaset",
+		"--use-service-account-credentials=true",
+		"--leader-elect=false",
+		"--feature-gates=PodDeletionPreference=true",
+	})
+	t.Cleanup(kcm.TearDownFn)
+
+	c, err := clientset.NewForConfig(server.ClientConfig)
+	if err != nil {
+		t.Fatalf("create clientset: %v", err)
+	}
+	ns := framework.CreateNamespaceOrDie(c, "rs-pdp-kcm", t)
+	defer framework.DeleteNamespaceOrDie(c, ns, t)
+
+	rs := newRS("rs", ns.Name, preferenceFixturePods)
+	createdRS, err := c.AppsV1().ReplicaSets(ns.Name).Create(tCtx, rs, metav1.CreateOptions{})
+	if err != nil {
+		t.Fatalf("create rs: %v", err)
+	}
+	rs = createdRS
+
+	podClient := c.CoreV1().Pods(ns.Name)
+	pods := waitForPodCount(t, podClient, preferenceFixturePods)
+
+	applyRestartCounts(t, podClient, pods)
+	createActorTree(tCtx, t, c, ns.Name, rs, pods, fixtureA)
+	createActorTree(tCtx, t, c, ns.Name, rs, pods, fixtureB)
+
+	summed := sumScores(fixtureA.published(), fixtureB.published())
+	if err := wait.PollUntilContextTimeout(tCtx, interval, timeout, true, func(ctx context.Context) (bool, error) {
+		return len(resolveFromAPIServer(ctx, t, c, ns.Name, rs)) == len(summed), nil
+	}); err != nil {
+		t.Fatalf("waiting for both actors' scores to land in the apiserver: %v", err)
+	}
+	time.Sleep(2 * time.Second)
+
+	const deleteCount = 2
+	wantDeleted := topScoring(t, summed, preferenceFixturePods, deleteCount)
+	restartsDelete := topScoring(t, scoreByPod(preferenceFixtureRestarts), preferenceFixturePods, deleteCount)
+	if wantDeleted.Equal(restartsDelete) {
+		t.Fatalf("fixture proves nothing: the score cut %v equals the restart-count cut", sets.List(wantDeleted))
+	}
+
+	rsClient := c.AppsV1().ReplicaSets(ns.Name)
+	updateRS(t, rsClient, rs.Name, func(rs *apps.ReplicaSet) {
+		rs.Spec.Replicas = ptr.To[int32](preferenceFixturePods - deleteCount)
+	})
+	after := waitForPodCount(t, podClient, preferenceFixturePods-deleteCount)
+
+	survivors := survivingPositions(t, pods, after)
+	wantSurvivors := sets.New[int]()
+	for i := range preferenceFixturePods {
+		if !wantDeleted.Has(i) {
+			wantSurvivors.Insert(i)
+		}
+	}
+	if !survivors.Equal(wantSurvivors) {
+		t.Errorf("surviving positions = %v (%v), want %v (%v)",
+			sets.List(survivors), podNames(pods, survivors), sets.List(wantSurvivors), podNames(pods, wantSurvivors))
 	}
 }
