@@ -25,6 +25,7 @@ import (
 	"time"
 
 	apps "k8s.io/api/apps/v1"
+	authorizationv1 "k8s.io/api/authorization/v1"
 	v1 "k8s.io/api/core/v1"
 	lifecyclev1alpha1 "k8s.io/api/lifecycle/v1alpha1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -719,5 +720,85 @@ func TestPodDeletionPreferenceKCMPath(t *testing.T) {
 	if !survivors.Equal(wantSurvivors) {
 		t.Errorf("surviving positions = %v (%v), want %v (%v)",
 			sets.List(survivors), podNames(pods, survivors), sets.List(wantSurvivors), podNames(pods, wantSurvivors))
+	}
+}
+
+const (
+	replicaSetControllerRole    = "system:controller:replicaset-controller"
+	replicaSetControllerSubject = "system:serviceaccount:kube-system:replicaset-controller"
+)
+
+// reviewControllerAccess asks the apiserver whether the ReplicaSet controller's
+// own service account may perform verb on resource in the lifecycle API group.
+func reviewControllerAccess(ctx context.Context, t *testing.T, c clientset.Interface, verb, resource string) (bool, string) {
+	t.Helper()
+	review, err := c.AuthorizationV1().SubjectAccessReviews().Create(ctx, &authorizationv1.SubjectAccessReview{
+		Spec: authorizationv1.SubjectAccessReviewSpec{
+			User: replicaSetControllerSubject,
+			Groups: []string{
+				"system:authenticated",
+				"system:serviceaccounts",
+				"system:serviceaccounts:kube-system",
+			},
+			ResourceAttributes: &authorizationv1.ResourceAttributes{
+				Verb:     verb,
+				Group:    lifecyclev1alpha1.GroupName,
+				Resource: resource,
+			},
+		},
+	}, metav1.CreateOptions{})
+	if err != nil {
+		t.Fatalf("create SubjectAccessReview for %s %s: %v", verb, resource, err)
+	}
+	return review.Status.Allowed, review.Status.Reason
+}
+
+// TestPodDeletionPreferenceControllerRBAC asserts that the bootstrap cluster
+// role authorizes the ReplicaSet controller's own service account to read the
+// preference inputs, and that it grants nothing the rule does not name. It asks
+// the live RBAC authorizer rather than inferring the answer from a controller
+// that completes its work, because the kube-controller-manager test server has
+// no service account signing key and so never presents that identity.
+func TestPodDeletionPreferenceControllerRBAC(t *testing.T) {
+	featuregatetesting.SetFeatureGateDuringTest(t, utilfeature.DefaultFeatureGate, features.PodDeletionPreference, true)
+	tCtx := ktesting.Init(t)
+
+	apiServerFlags := append(framework.DefaultTestServerFlags(),
+		"--authorization-mode=RBAC",
+		"--runtime-config=lifecycle.k8s.io/v1alpha1=true",
+	)
+	server := kubeapiservertesting.StartTestServerOrDie(t, nil, apiServerFlags, framework.SharedEtcd())
+	t.Cleanup(server.TearDownFn)
+
+	c, err := clientset.NewForConfig(server.ClientConfig)
+	if err != nil {
+		t.Fatalf("create clientset: %v", err)
+	}
+
+	if err := wait.PollUntilContextTimeout(tCtx, interval, timeout, true, func(ctx context.Context) (bool, error) {
+		_, err := c.RbacV1().ClusterRoles().Get(ctx, replicaSetControllerRole, metav1.GetOptions{})
+		if apierrors.IsNotFound(err) {
+			return false, nil
+		}
+		return err == nil, err
+	}); err != nil {
+		t.Fatalf("waiting for the bootstrap cluster role %s: %v", replicaSetControllerRole, err)
+	}
+
+	for _, resource := range []string{"poddeletionpreferences", "poddeletionpreferenceslices"} {
+		for _, verb := range []string{"get", "list", "watch"} {
+			allowed, reason := reviewControllerAccess(tCtx, t, c, verb, resource)
+			if !allowed {
+				t.Errorf("%s %s.%s as %s: allowed=false reason=%q, want allowed=true",
+					verb, resource, lifecyclev1alpha1.GroupName, replicaSetControllerSubject, reason)
+			}
+		}
+		for _, verb := range []string{"create", "update", "delete"} {
+			allowed, reason := reviewControllerAccess(tCtx, t, c, verb, resource)
+			if allowed {
+				t.Errorf("%s %s.%s as %s: allowed=true reason=%q, want allowed=false",
+					verb, resource, lifecyclev1alpha1.GroupName, replicaSetControllerSubject, reason)
+			}
+		}
 	}
 }
