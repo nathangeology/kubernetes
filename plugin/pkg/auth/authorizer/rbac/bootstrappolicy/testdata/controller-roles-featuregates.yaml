@@ -1541,6 +1541,15 @@ items:
     - patch
     - update
     - watch
+  - apiGroups:
+    - lifecycle.k8s.io
+    resources:
+    - poddeletionpreferences
+    - poddeletionpreferenceslices
+    verbs:
+    - get
+    - list
+    - watch
 - apiVersion: rbac.authorization.k8s.io/v1
   kind: ClusterRole
   metadata:

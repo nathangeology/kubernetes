@@ -149,6 +149,8 @@ func newDeploymentControllers(ctx context.Context, t ktesting.TB, config *restcl
 		informers.Core().V1().Pods(),
 		informers.Scheduling().V1beta1().Workloads(),
 		informers.Scheduling().V1beta1().PodGroups(),
+		nil,
+		nil,
 		clientset.NewForConfigOrDie(restclient.AddUserAgent(config, "replicaset-controller")),
 		replicaset.BurstReplicas,
 	)

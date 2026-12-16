@@ -142,6 +142,8 @@ func setup(t *testing.T) (context.Context, *replicaset.ReplicaSetController, inf
 		informers.Core().V1().Pods(),
 		informers.Scheduling().V1beta1().Workloads(),
 		informers.Scheduling().V1beta1().PodGroups(),
+		nil,
+		nil,
 		clientset.NewForConfigOrDie(restclient.AddUserAgent(config, "replicaset-controller")),
 		replicaset.BurstReplicas,
 	)

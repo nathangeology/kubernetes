@@ -813,18 +813,20 @@ func (s ActivePods) Less(i, j int) bool {
 //     before the ready pod.
 //  4. If controller.kubernetes.io/pod-deletion-cost annotation is set, then
 //     the pod with the lower value will come first.
-//  5. If the pods' ranks differ, the pod with greater rank comes before the pod
+//  5. If the pods' aggregate pod deletion preference scores differ, the pod
+//     with the greater score comes before the pod with the lower score.
+//  6. If the pods' ranks differ, the pod with greater rank comes before the pod
 //     with lower rank.
-//  6. If both pods are ready but have not been ready for the same amount of
+//  7. If both pods are ready but have not been ready for the same amount of
 //     time, the pod that has been ready for a shorter amount of time comes
 //     before the pod that has been ready for longer.
-//  7. If one pod has a container that has restarted more than any container in
+//  8. If one pod has a container that has restarted more than any container in
 //     the other pod, the pod with the container with more restarts comes
 //     before the other pod.
-//  8. If the pods' creation times differ, the pod that was created more recently
+//  9. If the pods' creation times differ, the pod that was created more recently
 //     comes before the older pod.
 //
-// In 6 and 8, times are compared in a logarithmic scale. This allows a level
+// In 7 and 9, times are compared in a logarithmic scale. This allows a level
 // of randomness among equivalent Pods when sorting. If two pods have the same
 // logarithmic rank, they are sorted by UUID to provide a pseudorandom order.
 //
@@ -841,6 +843,13 @@ type ActivePodsWithRanks struct {
 	// having the same ready status.
 	Rank []int
 
+	// DeletionScore holds the aggregate pod deletion preference score of each
+	// pod, as resolved from the PodDeletionPreferenceSlice objects that target
+	// the controller. A higher score means the pod is preferred for deletion.
+	// It is either empty or the same length as Pods; a pod with no index and a
+	// pod scored zero are both neutral.
+	DeletionScore []int32
+
 	// Now is a reference timestamp for doing logarithmic timestamp comparisons.
 	// If zero, comparison happens without scaling.
 	Now metav1.Time
@@ -853,6 +862,33 @@ func (s ActivePodsWithRanks) Len() int {
 func (s ActivePodsWithRanks) Swap(i, j int) {
 	s.Pods[i], s.Pods[j] = s.Pods[j], s.Pods[i]
 	s.Rank[i], s.Rank[j] = s.Rank[j], s.Rank[i]
+	if len(s.DeletionScore) == len(s.Pods) {
+		s.DeletionScore[i], s.DeletionScore[j] = s.DeletionScore[j], s.DeletionScore[i]
+	}
+}
+
+// deletionScore returns the aggregate pod deletion preference score of pod i, or
+// zero when no score was resolved for it.
+func (s ActivePodsWithRanks) deletionScore(i int) int32 {
+	if i >= len(s.DeletionScore) {
+		return 0
+	}
+	return s.DeletionScore[i]
+}
+
+// comparePodDeletionPreference compares the aggregate pod deletion preference
+// scores of pods i and j. It returns nil when the PodDeletionPreference feature
+// is disabled or the two scores are equal.
+func (s ActivePodsWithRanks) comparePodDeletionPreference(i, j int) *bool {
+	if !utilfeature.DefaultFeatureGate.Enabled(features.PodDeletionPreference) {
+		return nil
+	}
+	scoreI, scoreJ := s.deletionScore(i), s.deletionScore(j)
+	if scoreI == scoreJ {
+		return nil
+	}
+	res := scoreI > scoreJ
+	return &res
 }
 
 // Less compares two pods with corresponding ranks and returns true if the first
@@ -882,7 +918,12 @@ func (s ActivePodsWithRanks) Less(i, j int) bool {
 		}
 	}
 
-	// 5. Doubled up < not doubled up
+	// 5. higher deletion preference score < lower deletion preference score
+	if res := s.comparePodDeletionPreference(i, j); res != nil {
+		return *res
+	}
+
+	// 6. Doubled up < not doubled up
 	// If one of the two pods is on the same node as one or more additional
 	// ready pods that belong to the same replicaset, whichever pod has more
 	// colocated ready pods is less
@@ -891,7 +932,7 @@ func (s ActivePodsWithRanks) Less(i, j int) bool {
 	}
 	// TODO: take availability into account when we push minReadySeconds information from deployment into pods,
 	//       see https://github.com/kubernetes/kubernetes/issues/22065
-	// 6. Been ready for empty time < less time < more time
+	// 7. Been ready for empty time < less time < more time
 	// If both pods are ready, the latest ready one is smaller
 	if podutil.IsPodReady(s.Pods[i]) && podutil.IsPodReady(s.Pods[j]) {
 		readyTime1 := podReadyTime(s.Pods[i])
@@ -907,11 +948,11 @@ func (s ActivePodsWithRanks) Less(i, j int) bool {
 			return rankDiff < 0
 		}
 	}
-	// 7. Pods with containers with higher restart counts < lower restart counts
+	// 8. Pods with containers with higher restart counts < lower restart counts
 	if res := compareMaxContainerRestarts(s.Pods[i], s.Pods[j]); res != nil {
 		return *res
 	}
-	// 8. Empty creation time pods < newer pods < older pods
+	// 9. Empty creation time pods < newer pods < older pods
 	if !s.Pods[i].CreationTimestamp.Equal(&s.Pods[j].CreationTimestamp) {
 		if s.Now.IsZero() || s.Pods[i].CreationTimestamp.IsZero() || s.Pods[j].CreationTimestamp.IsZero() {
 			return afterOrZero(&s.Pods[i].CreationTimestamp, &s.Pods[j].CreationTimestamp)

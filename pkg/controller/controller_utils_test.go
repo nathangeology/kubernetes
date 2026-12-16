@@ -23,6 +23,7 @@ import (
 	"math"
 	"math/rand"
 	"net/http/httptest"
+	"reflect"
 	"sort"
 	"sync"
 	"testing"
@@ -932,6 +933,113 @@ func TestSortingActivePodsWithRanks(t *testing.T) {
 			}
 			if podsWithRanks.Less(1, 0) {
 				t.Errorf("expected pod %q with rank %v not to be less than %v with rank %v", podsWithRanks.Pods[1].Name, podsWithRanks.Rank[1], podsWithRanks.Pods[0].Name, podsWithRanks.Rank[0])
+			}
+		})
+	}
+}
+
+func TestSortingActivePodsWithDeletionPreference(t *testing.T) {
+	now := metav1.Now()
+	newPod := func(name string, annotations map[string]string) *v1.Pod {
+		return &v1.Pod{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:              name,
+				UID:               types.UID(name),
+				CreationTimestamp: now,
+				Annotations:       annotations,
+			},
+			Spec: v1.PodSpec{NodeName: "node"},
+			Status: v1.PodStatus{
+				Phase:      v1.PodRunning,
+				Conditions: []v1.PodCondition{{Type: v1.PodReady, Status: v1.ConditionTrue, LastTransitionTime: now}},
+			},
+		}
+	}
+	lowCost := map[string]string{core.PodDeletionCost: "10"}
+	highCost := map[string]string{core.PodDeletionCost: "100"}
+
+	testCases := []struct {
+		name          string
+		pods          []*v1.Pod
+		ranks         []int
+		deletionScore []int32
+		disabled      bool
+		wantOrder     []string
+		wantScores    []int32
+	}{
+		{
+			name:          "the higher score is deleted first",
+			pods:          []*v1.Pod{newPod("low-score", nil), newPod("high-score", nil)},
+			ranks:         []int{1, 1},
+			deletionScore: []int32{1, 1000},
+			wantOrder:     []string{"high-score", "low-score"},
+			wantScores:    []int32{1000, 1},
+		},
+		{
+			name:          "the score is ignored when the feature is disabled",
+			pods:          []*v1.Pod{newPod("low-score", nil), newPod("high-score", nil)},
+			ranks:         []int{1, 1},
+			deletionScore: []int32{1, 1000},
+			disabled:      true,
+			wantOrder:     []string{"low-score", "high-score"},
+			wantScores:    []int32{1, 1000},
+		},
+		{
+			name:          "an unscored pod is neutral",
+			pods:          []*v1.Pod{newPod("unscored", nil), newPod("scored", nil)},
+			ranks:         []int{1, 1},
+			deletionScore: []int32{0, 1},
+			wantOrder:     []string{"scored", "unscored"},
+			wantScores:    []int32{1, 0},
+		},
+		{
+			name:          "pod deletion cost outranks the score",
+			pods:          []*v1.Pod{newPod("low-cost-low-score", lowCost), newPod("high-cost-high-score", highCost)},
+			ranks:         []int{1, 1},
+			deletionScore: []int32{1, 1000},
+			wantOrder:     []string{"low-cost-low-score", "high-cost-high-score"},
+			wantScores:    []int32{1, 1000},
+		},
+		{
+			name:          "the score outranks the rank",
+			pods:          []*v1.Pod{newPod("high-score-low-rank", nil), newPod("low-score-high-rank", nil)},
+			ranks:         []int{1, 2},
+			deletionScore: []int32{1000, 1},
+			wantOrder:     []string{"high-score-low-rank", "low-score-high-rank"},
+			wantScores:    []int32{1000, 1},
+		},
+		{
+			name:      "an absent score slice leaves the rank in charge",
+			pods:      []*v1.Pod{newPod("low-rank", nil), newPod("high-rank", nil)},
+			ranks:     []int{1, 2},
+			wantOrder: []string{"high-rank", "low-rank"},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			featuregatetesting.SetFeatureGatesDuringTest(t, utilfeature.DefaultFeatureGate, featuregatetesting.FeatureOverrides{
+				features.PodDeletionCost:       true,
+				features.PodDeletionPreference: !tc.disabled,
+			})
+
+			podsWithRanks := ActivePodsWithRanks{
+				Pods:          tc.pods,
+				Rank:          tc.ranks,
+				DeletionScore: tc.deletionScore,
+				Now:           now,
+			}
+			sort.Sort(podsWithRanks)
+
+			var gotOrder []string
+			for _, pod := range podsWithRanks.Pods {
+				gotOrder = append(gotOrder, pod.Name)
+			}
+			if !reflect.DeepEqual(gotOrder, tc.wantOrder) {
+				t.Errorf("deletion order = %v, want %v", gotOrder, tc.wantOrder)
+			}
+			if tc.wantScores != nil && !reflect.DeepEqual(podsWithRanks.DeletionScore, tc.wantScores) {
+				t.Errorf("DeletionScore after sorting = %v, want %v", podsWithRanks.DeletionScore, tc.wantScores)
 			}
 		})
 	}

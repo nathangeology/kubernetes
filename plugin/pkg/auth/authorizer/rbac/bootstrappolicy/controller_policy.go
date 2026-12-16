@@ -387,6 +387,11 @@ func buildControllerRoles() ([]rbacv1.ClusterRole, []rbacv1.ClusterRoleBinding) 
 			rbacv1helpers.NewRule("get", "list", "watch", "create", "update", "patch", "delete").Groups(schedulingGroup).Resources("podgroups").RuleOrDie(),
 		)
 	}
+	if utilfeature.DefaultFeatureGate.Enabled(features.PodDeletionPreference) {
+		replicaSetControllerRules = append(replicaSetControllerRules,
+			rbacv1helpers.NewRule("get", "list", "watch").Groups(lifecycleGroup).Resources("poddeletionpreferences", "poddeletionpreferenceslices").RuleOrDie(),
+		)
+	}
 	addControllerRole(&controllerRoles, &controllerRoleBindings, rbacv1.ClusterRole{
 		ObjectMeta: metav1.ObjectMeta{Name: saRolePrefix + "replicaset-controller"},
 		Rules:      replicaSetControllerRules,

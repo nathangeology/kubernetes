@@ -51,18 +51,21 @@ import (
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	appsinformers "k8s.io/client-go/informers/apps/v1"
 	coreinformers "k8s.io/client-go/informers/core/v1"
+	lifecycleinformers "k8s.io/client-go/informers/lifecycle/v1alpha1"
 	schedulinginformers "k8s.io/client-go/informers/scheduling/v1beta1"
 	clientset "k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/scheme"
 	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
 	appslisters "k8s.io/client-go/listers/apps/v1"
 	corelisters "k8s.io/client-go/listers/core/v1"
+	lifecyclelisters "k8s.io/client-go/listers/lifecycle/v1alpha1"
 	schedulinglisters "k8s.io/client-go/listers/scheduling/v1beta1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	consistencyutil "k8s.io/client-go/util/consistency"
 	"k8s.io/client-go/util/workqueue"
 	"k8s.io/component-base/metrics/legacyregistry"
+	"k8s.io/component-helpers/apps/poddeletion"
 	"k8s.io/klog/v2"
 	podutil "k8s.io/kubernetes/pkg/api/v1/pod"
 	"k8s.io/kubernetes/pkg/controller"
@@ -141,6 +144,11 @@ type ReplicaSetController struct {
 	podGroupLister       schedulinglisters.PodGroupLister
 	podGroupListerSynced cache.InformerSynced
 
+	preferenceLister            lifecyclelisters.PodDeletionPreferenceLister
+	preferenceListerSynced      cache.InformerSynced
+	preferenceSliceLister       lifecyclelisters.PodDeletionPreferenceSliceLister
+	preferenceSliceListerSynced cache.InformerSynced
+
 	clock clock.PassiveClock
 
 	consistencyStore consistencyutil.ConsistencyStore
@@ -165,7 +173,9 @@ func DefaultReplicaSetControllerFeatures() ReplicaSetControllerFeatures {
 
 // NewReplicaSetController configures a replica set controller with the specified event recorder
 // Workload and PodGroup informers are required when WorkloadWithDeployment is enabled.
-func NewReplicaSetController(ctx context.Context, rsInformer appsinformers.ReplicaSetInformer, podInformer coreinformers.PodInformer, workloadInformer schedulinginformers.WorkloadInformer, podGroupInformer schedulinginformers.PodGroupInformer, kubeClient clientset.Interface, burstReplicas int) (*ReplicaSetController, error) {
+// PodDeletionPreference and PodDeletionPreferenceSlice informers are required when
+// PodDeletionPreference is enabled.
+func NewReplicaSetController(ctx context.Context, rsInformer appsinformers.ReplicaSetInformer, podInformer coreinformers.PodInformer, workloadInformer schedulinginformers.WorkloadInformer, podGroupInformer schedulinginformers.PodGroupInformer, preferenceInformer lifecycleinformers.PodDeletionPreferenceInformer, preferenceSliceInformer lifecycleinformers.PodDeletionPreferenceSliceInformer, kubeClient clientset.Interface, burstReplicas int) (*ReplicaSetController, error) {
 	logger := klog.FromContext(ctx)
 	eventBroadcaster := record.NewBroadcaster(record.WithContext(ctx))
 	if err := metrics.Register(legacyregistry.Register); err != nil {
@@ -212,11 +222,15 @@ func NewReplicaSetController(ctx context.Context, rsInformer appsinformers.Repli
 		DefaultReplicaSetControllerFeatures(),
 		consistencyStore,
 	)
-	if !utilfeature.DefaultFeatureGate.Enabled(features.WorkloadWithDeployment) {
-		return rsc, nil
+	if utilfeature.DefaultFeatureGate.Enabled(features.WorkloadWithDeployment) {
+		if err := rsc.addSchedulingInformers(workloadInformer, podGroupInformer); err != nil {
+			return nil, err
+		}
 	}
-	if err := rsc.addSchedulingInformers(workloadInformer, podGroupInformer); err != nil {
-		return nil, err
+	if utilfeature.DefaultFeatureGate.Enabled(features.PodDeletionPreference) {
+		if err := rsc.addDeletionPreferenceInformers(preferenceInformer, preferenceSliceInformer); err != nil {
+			return nil, err
+		}
 	}
 	return rsc, nil
 }
@@ -320,6 +334,7 @@ func (rsc *ReplicaSetController) Run(ctx context.Context, workers int) {
 
 	syncs := []cache.InformerSynced{rsc.podListerSynced, rsc.rsListerSynced}
 	syncs = append(syncs, rsc.schedulingCachesSynced()...)
+	syncs = append(syncs, rsc.deletionPreferenceCachesSynced()...)
 	if !cache.WaitForNamedCacheSyncWithContext(ctx, syncs...) {
 		return
 	}
@@ -760,7 +775,7 @@ func (rsc *ReplicaSetController) manageReplicas(
 		utilruntime.HandleError(err)
 
 		// Choose which Pods to delete, preferring those in earlier phases of startup.
-		podsToDelete := getPodsToDelete(activePods, relatedPods, diff)
+		podsToDelete := getPodsToDelete(activePods, relatedPods, rsc.deletionScoresForController(logger, rs), diff)
 
 		// Snapshot the UIDs (ns/name) of the pods we're expecting to see
 		// deleted, so we know to record their expectations exactly once either
@@ -995,11 +1010,11 @@ func (rsc *ReplicaSetController) getIndirectlyRelatedPods(logger klog.Logger, rs
 	return relatedPods, nil
 }
 
-func getPodsToDelete(filteredPods, relatedPods []*v1.Pod, diff int) []*v1.Pod {
+func getPodsToDelete(filteredPods, relatedPods []*v1.Pod, scores poddeletion.Scores, diff int) []*v1.Pod {
 	// No need to sort pods if we are about to delete all of them.
 	// diff will always be <= len(filteredPods), so not need to handle > case.
 	if diff < len(filteredPods) {
-		podsWithRanks := getPodsRankedByRelatedPodsOnSameNode(filteredPods, relatedPods)
+		podsWithRanks := getPodsRankedByRelatedPodsOnSameNode(filteredPods, relatedPods, scores)
 		sort.Sort(podsWithRanks)
 		reportSortingDeletionAgeRatioMetric(filteredPods, diff)
 	}
@@ -1029,8 +1044,10 @@ func reportSortingDeletionAgeRatioMetric(filteredPods []*v1.Pod, diff int) {
 // getPodsRankedByRelatedPodsOnSameNode returns an ActivePodsWithRanks value
 // that wraps podsToRank and assigns each pod a rank equal to the number of
 // active pods in relatedPods that are colocated on the same node with the pod.
-// relatedPods generally should be a superset of podsToRank.
-func getPodsRankedByRelatedPodsOnSameNode(podsToRank, relatedPods []*v1.Pod) controller.ActivePodsWithRanks {
+// relatedPods generally should be a superset of podsToRank. Each pod also
+// carries its aggregate deletion preference score from scores, or zero when
+// scores holds no entry for it.
+func getPodsRankedByRelatedPodsOnSameNode(podsToRank, relatedPods []*v1.Pod, scores poddeletion.Scores) controller.ActivePodsWithRanks {
 	podsOnNode := make(map[string]int)
 	for _, pod := range relatedPods {
 		if controller.IsPodActive(pod) {
@@ -1041,7 +1058,14 @@ func getPodsRankedByRelatedPodsOnSameNode(podsToRank, relatedPods []*v1.Pod) con
 	for i, pod := range podsToRank {
 		ranks[i] = podsOnNode[pod.Spec.NodeName]
 	}
-	return controller.ActivePodsWithRanks{Pods: podsToRank, Rank: ranks, Now: metav1.Now()}
+	var deletionScores []int32
+	if len(scores) > 0 {
+		deletionScores = make([]int32, len(podsToRank))
+		for i, pod := range podsToRank {
+			deletionScores[i] = scores[pod.UID]
+		}
+	}
+	return controller.ActivePodsWithRanks{Pods: podsToRank, Rank: ranks, DeletionScore: deletionScores, Now: metav1.Now()}
 }
 
 func getPodKeys(pods []*v1.Pod) []string {

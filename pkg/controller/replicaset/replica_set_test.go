@@ -33,6 +33,7 @@ import (
 
 	apps "k8s.io/api/apps/v1"
 	v1 "k8s.io/api/core/v1"
+	lifecyclev1alpha1 "k8s.io/api/lifecycle/v1alpha1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -51,6 +52,8 @@ import (
 	"k8s.io/client-go/tools/cache"
 	utiltesting "k8s.io/client-go/util/testing"
 	"k8s.io/client-go/util/workqueue"
+	featuregatetesting "k8s.io/component-base/featuregate/testing"
+	"k8s.io/component-helpers/apps/poddeletion"
 	"k8s.io/klog/v2"
 	"k8s.io/ktesting"
 	"k8s.io/kubernetes/pkg/controller"
@@ -74,6 +77,8 @@ func testNewReplicaSetControllerFromClient(tb testing.TB, client clientset.Inter
 		informers.Core().V1().Pods(),
 		informers.Scheduling().V1beta1().Workloads(),
 		informers.Scheduling().V1beta1().PodGroups(),
+		informers.Lifecycle().V1alpha1().PodDeletionPreferences(),
+		informers.Lifecycle().V1alpha1().PodDeletionPreferenceSlices(),
 		client,
 		burstReplicas,
 	)
@@ -642,6 +647,8 @@ func TestWatchControllers(t *testing.T) {
 		informers.Core().V1().Pods(),
 		informers.Scheduling().V1beta1().Workloads(),
 		informers.Scheduling().V1beta1().PodGroups(),
+		informers.Lifecycle().V1alpha1().PodDeletionPreferences(),
+		informers.Lifecycle().V1alpha1().PodDeletionPreferenceSlices(),
 		client,
 		BurstReplicas,
 	)
@@ -1215,6 +1222,8 @@ func TestExpectationsOnRecreate(t *testing.T) {
 		f.Core().V1().Pods(),
 		f.Scheduling().V1beta1().Workloads(),
 		f.Scheduling().V1beta1().PodGroups(),
+		f.Lifecycle().V1alpha1().PodDeletionPreferences(),
+		f.Lifecycle().V1alpha1().PodDeletionPreferenceSlices(),
 		client,
 		100,
 	)
@@ -2138,13 +2147,125 @@ func TestGetPodsToDelete(t *testing.T) {
 		if related == nil {
 			related = test.pods
 		}
-		podsToDelete := getPodsToDelete(test.pods, related, test.diff)
+		podsToDelete := getPodsToDelete(test.pods, related, nil, test.diff)
 		if len(podsToDelete) != len(test.expectedPodsToDelete) {
 			t.Errorf("%s: unexpected pods to delete, expected %v, got %v", test.name, test.expectedPodsToDelete, podsToDelete)
 		}
 		if !reflect.DeepEqual(podsToDelete, test.expectedPodsToDelete) {
 			t.Errorf("%s: unexpected pods to delete, expected %v, got %v", test.name, test.expectedPodsToDelete, podsToDelete)
 		}
+	}
+}
+
+func TestGetPodsRankedByRelatedPodsOnSameNodeDeletionScore(t *testing.T) {
+	labelMap := map[string]string{"name": "foo"}
+	rs := newReplicaSet(3, labelMap)
+	pod1 := newPod("pod1", rs, v1.PodRunning, nil, true)
+	pod1.UID = "uid-1"
+	pod2 := newPod("pod2", rs, v1.PodRunning, nil, true)
+	pod2.UID = "uid-2"
+
+	testCases := []struct {
+		name       string
+		scores     poddeletion.Scores
+		wantScores []int32
+	}{
+		{
+			name: "nil scores leave the slice empty",
+		},
+		{
+			name:   "empty scores leave the slice empty",
+			scores: poddeletion.Scores{},
+		},
+		{
+			name:       "scored and unscored pods",
+			scores:     poddeletion.Scores{"uid-2": 700},
+			wantScores: []int32{0, 700},
+		},
+		{
+			name:       "a score for a pod that is not in the list is dropped",
+			scores:     poddeletion.Scores{"uid-1": 5, "uid-absent": 900},
+			wantScores: []int32{5, 0},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			podsWithRanks := getPodsRankedByRelatedPodsOnSameNode([]*v1.Pod{pod1, pod2}, []*v1.Pod{pod1, pod2}, tc.scores)
+			if !reflect.DeepEqual(podsWithRanks.DeletionScore, tc.wantScores) {
+				t.Errorf("DeletionScore = %v, want %v", podsWithRanks.DeletionScore, tc.wantScores)
+			}
+		})
+	}
+}
+
+func TestDeletionScoresForController(t *testing.T) {
+	labelMap := map[string]string{"name": "foo"}
+	rs := newReplicaSet(2, labelMap)
+	rs.UID = "rs-uid"
+	preference := &lifecyclev1alpha1.PodDeletionPreference{
+		ObjectMeta: metav1.ObjectMeta{Namespace: rs.Namespace, Name: "pref-a"},
+		Spec: lifecyclev1alpha1.PodDeletionPreferenceSpec{
+			Actor: "a.example.com",
+			Target: lifecyclev1alpha1.PodDeletionPreferenceTarget{
+				ControllerRef: &lifecyclev1alpha1.TargetReference{
+					APIVersion: "apps/v1",
+					Kind:       "ReplicaSet",
+					Name:       rs.Name,
+					UID:        rs.UID,
+				},
+			},
+		},
+	}
+	slice := &lifecyclev1alpha1.PodDeletionPreferenceSlice{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: rs.Namespace,
+			Name:      "pref-a-0",
+			Labels:    map[string]string{lifecyclev1alpha1.PodDeletionPreferenceNameLabelKey: "pref-a"},
+		},
+		Spec: lifecyclev1alpha1.PodDeletionPreferenceSliceSpec{
+			Scores: []lifecyclev1alpha1.PodDeletionScore{{PodName: "pod1", UID: "uid-1", Score: 42}},
+		},
+	}
+
+	testCases := []struct {
+		name     string
+		disabled bool
+		want     poddeletion.Scores
+	}{
+		{
+			name: "gate enabled resolves the score",
+			want: poddeletion.Scores{"uid-1": 42},
+		},
+		{
+			name:     "gate disabled resolves nothing",
+			disabled: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			featuregatetesting.SetFeatureGatesDuringTest(t, utilfeature.DefaultFeatureGate, featuregatetesting.FeatureOverrides{
+				features.PodDeletionPreference: !tc.disabled,
+			})
+			tCtx := ktesting.Init(t)
+			client := fake.NewSimpleClientset()
+			manager, informers := testNewReplicaSetControllerFromClient(t, client, nil, BurstReplicas)
+			if err := informers.Lifecycle().V1alpha1().PodDeletionPreferences().Informer().GetIndexer().Add(preference); err != nil {
+				t.Fatalf("adding preference: %v", err)
+			}
+			if err := informers.Lifecycle().V1alpha1().PodDeletionPreferenceSlices().Informer().GetIndexer().Add(slice); err != nil {
+				t.Fatalf("adding slice: %v", err)
+			}
+
+			got := manager.deletionScoresForController(tCtx.Logger(), rs)
+			if len(got) == 0 && len(tc.want) == 0 {
+				return
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("deletionScoresForController() = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

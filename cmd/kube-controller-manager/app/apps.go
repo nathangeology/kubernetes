@@ -25,6 +25,7 @@ import (
 	"time"
 
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	lifecycleinformers "k8s.io/client-go/informers/lifecycle/v1alpha1"
 	schedulinginformers "k8s.io/client-go/informers/scheduling/v1beta1"
 	"k8s.io/client-go/util/flowcontrol"
 	"k8s.io/kubernetes/cmd/kube-controller-manager/names"
@@ -115,12 +116,21 @@ func newReplicaSetController(ctx context.Context, controllerContext ControllerCo
 		podGroupInformer = controllerContext.InformerFactory.Scheduling().V1beta1().PodGroups()
 	}
 
+	var preferenceInformer lifecycleinformers.PodDeletionPreferenceInformer
+	var preferenceSliceInformer lifecycleinformers.PodDeletionPreferenceSliceInformer
+	if utilfeature.DefaultFeatureGate.Enabled(features.PodDeletionPreference) {
+		preferenceInformer = controllerContext.InformerFactory.Lifecycle().V1alpha1().PodDeletionPreferences()
+		preferenceSliceInformer = controllerContext.InformerFactory.Lifecycle().V1alpha1().PodDeletionPreferenceSlices()
+	}
+
 	rsc, err := replicaset.NewReplicaSetController(
 		ctx,
 		controllerContext.InformerFactory.Apps().V1().ReplicaSets(),
 		controllerContext.InformerFactory.Core().V1().Pods(),
 		workloadInformer,
 		podGroupInformer,
+		preferenceInformer,
+		preferenceSliceInformer,
 		client,
 		replicaset.BurstReplicas,
 	)
