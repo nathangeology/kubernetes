@@ -30,6 +30,8 @@ type LifecycleV1alpha1Interface interface {
 	RESTClient() rest.Interface
 	EvictionsGetter
 	EvictionRequestsGetter
+	PodDeletionPreferencesGetter
+	PodDeletionPreferenceSlicesGetter
 }
 
 // LifecycleV1alpha1Client is used to interact with features provided by the lifecycle.k8s.io group.
@@ -43,6 +45,14 @@ func (c *LifecycleV1alpha1Client) Evictions(namespace string) EvictionInterface 
 
 func (c *LifecycleV1alpha1Client) EvictionRequests(namespace string) EvictionRequestInterface {
 	return newEvictionRequests(c, namespace)
+}
+
+func (c *LifecycleV1alpha1Client) PodDeletionPreferences(namespace string) PodDeletionPreferenceInterface {
+	return newPodDeletionPreferences(c, namespace)
+}
+
+func (c *LifecycleV1alpha1Client) PodDeletionPreferenceSlices(namespace string) PodDeletionPreferenceSliceInterface {
+	return newPodDeletionPreferenceSlices(c, namespace)
 }
 
 // NewForConfig creates a new LifecycleV1alpha1Client for the given config.

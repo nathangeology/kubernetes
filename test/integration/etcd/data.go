@@ -335,6 +335,19 @@ func GetEtcdStorageDataForNamespaceServedAt(namespace string, v string, isEmulat
 			ExpectedGVK:       gvkP("lifecycle.k8s.io", "v1alpha1", "Eviction"),
 			IntroducedVersion: "1.37",
 		},
+		gvr("lifecycle.k8s.io", "v1alpha1", "poddeletionpreferences"): {
+			Stub:              `{"metadata": {"name": "hpa-example"}, "spec": {"actor": "horizontalpodautoscaler.autoscaling.k8s.io", "target": {"controllerRef": {"apiVersion": "apps/v1", "kind": "ReplicaSet", "name": "example", "uid": "3d7fdff1-3fe5-48b9-b106-1ee24b0277f6"}}}}`,
+			ExpectedEtcdPath:  "/registry/poddeletionpreferences/" + namespace + "/hpa-example",
+			ExpectedGVK:       gvkP("lifecycle.k8s.io", "v1alpha1", "PodDeletionPreference"),
+			IntroducedVersion: "1.38",
+		},
+		gvr("lifecycle.k8s.io", "v1alpha1", "poddeletionpreferenceslices"): {
+			Stub:              `{"metadata": {"name": "hpa-example-0"}, "spec": {"scores": [{"podName": "example-pod", "uid": "3d7fdff1-3fe5-48b9-b106-1ee24b0277f6", "score": 499}]}}`,
+			MutatedStub:       `{"spec": {"scores": [{"podName": "example-pod", "uid": "3d7fdff1-3fe5-48b9-b106-1ee24b0277f6", "score": 449}]}}`,
+			ExpectedEtcdPath:  "/registry/poddeletionpreferenceslices/" + namespace + "/hpa-example-0",
+			ExpectedGVK:       gvkP("lifecycle.k8s.io", "v1alpha1", "PodDeletionPreferenceSlice"),
+			IntroducedVersion: "1.38",
+		},
 		// --
 
 		// k8s.io/kubernetes/pkg/apis/discovery/v1

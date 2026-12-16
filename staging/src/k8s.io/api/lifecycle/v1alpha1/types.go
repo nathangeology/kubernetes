@@ -678,3 +678,187 @@ type EvictionList struct {
 	// items is the list of Evictions.
 	Items []Eviction `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
+
+// +genclient
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+// +k8s:prerelease-lifecycle-gen:introduced=1.38
+
+// PodDeletionPreference describes an actor's advisory preference for deleting pods
+// belonging to one controller. Scores are published separately in
+// PodDeletionPreferenceSlice objects owned by the preference.
+//
+// +k8s:validation-gen-nolint // Note: remove this when the API got GA
+type PodDeletionPreference struct {
+	metav1.TypeMeta `json:",inline"`
+
+	// metadata is the standard object metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+	// +optional
+	// +k8s:alpha(since: "1.38")=+k8s:subfield(name)=+k8s:format=k8s-long-name
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// spec identifies the actor and the target of the preference.
+	// The spec is immutable after creation.
+	// +required
+	// +k8s:required
+	// +k8s:immutable
+	Spec PodDeletionPreferenceSpec `json:"spec" protobuf:"bytes,2,opt,name=spec"`
+}
+
+// PodDeletionPreferenceSpec identifies the actor and target of a PodDeletionPreference.
+type PodDeletionPreferenceSpec struct {
+	// actor identifies the writer as a DNS subdomain, for example
+	// "horizontalpodautoscaler.autoscaling.k8s.io" or "karpenter.sh".
+	// +required
+	// +k8s:required
+	// +k8s:format=k8s-long-name
+	Actor string `json:"actor" protobuf:"bytes,1,opt,name=actor"`
+
+	// target identifies the pods for which this actor has a deletion preference.
+	// +required
+	// +k8s:required
+	Target PodDeletionPreferenceTarget `json:"target" protobuf:"bytes,2,opt,name=target"`
+}
+
+// PodDeletionPreferenceTarget identifies the pods for which an actor has a deletion preference.
+// +union
+type PodDeletionPreferenceTarget struct {
+	// controllerRef references the pods' controller owner. The reference is copied
+	// from the pods' owner reference with controller: true. The referenced object
+	// is either in the same namespace as the preference or is cluster-scoped.
+	// +optional
+	// +k8s:optional
+	// +k8s:unionMember
+	ControllerRef *TargetReference `json:"controllerRef,omitempty" protobuf:"bytes,1,opt,name=controllerRef"`
+}
+
+// TargetReference identifies an API object by group, version, kind, name and UID.
+type TargetReference struct {
+	// apiVersion is the API group and version of the referenced object, in the
+	// form "group/version", or "v1" for the core API group.
+	// +required
+	// +k8s:required
+	APIVersion string `json:"apiVersion" protobuf:"bytes,1,opt,name=apiVersion"`
+
+	// kind is the kind of the referenced object.
+	// +required
+	// +k8s:required
+	Kind string `json:"kind" protobuf:"bytes,2,opt,name=kind"`
+
+	// name is the name of the referenced object. The target is in the same
+	// namespace as the referencing object, or is cluster-scoped.
+	// +required
+	// +k8s:required
+	Name string `json:"name" protobuf:"bytes,3,opt,name=name"`
+
+	// uid is the UID of the referenced object.
+	// +required
+	// +k8s:required
+	// +k8s:format=k8s-uuid
+	UID apimachinerytypes.UID `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+}
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+// +k8s:prerelease-lifecycle-gen:introduced=1.38
+
+// PodDeletionPreferenceList contains a list of PodDeletionPreference resources.
+type PodDeletionPreferenceList struct {
+	metav1.TypeMeta `json:",inline"`
+
+	// metadata is the standard list metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// items is the list of PodDeletionPreferences.
+	Items []PodDeletionPreference `json:"items" protobuf:"bytes,2,rep,name=items"`
+}
+
+// +genclient
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+// +k8s:prerelease-lifecycle-gen:introduced=1.38
+
+// PodDeletionPreferenceSlice contains a chunk of an actor's pod deletion scores.
+// Slices are owned by a PodDeletionPreference through a controller owner reference.
+// A slice carries the lifecycle.k8s.io/preference-name label to identify its parent
+// for label-selector queries.
+//
+// +k8s:validation-gen-nolint // Note: remove this when the API got GA
+type PodDeletionPreferenceSlice struct {
+	metav1.TypeMeta `json:",inline"`
+
+	// metadata is the standard object metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+	// +optional
+	// +k8s:alpha(since: "1.38")=+k8s:subfield(name)=+k8s:format=k8s-long-name
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// spec contains the actor's scores for a subset of pods.
+	// +required
+	// +k8s:required
+	Spec PodDeletionPreferenceSliceSpec `json:"spec" protobuf:"bytes,2,opt,name=spec"`
+}
+
+// PodDeletionPreferenceSliceSpec contains a chunk of an actor's pod deletion scores.
+type PodDeletionPreferenceSliceSpec struct {
+	// lastUpdateTime is when the actor last changed the scores in this slice.
+	// It is informational; entries do not expire based on this timestamp.
+	// +optional
+	// +k8s:optional
+	LastUpdateTime *metav1.Time `json:"lastUpdateTime,omitempty" protobuf:"bytes,1,opt,name=lastUpdateTime"`
+
+	// scores contains at most 200 pod scores, keyed by uid. Entries for
+	// different incarnations of a pod may share podName. Consumers merge
+	// entries for the same UID across slices owned by the preference and
+	// ignore entries whose UID does not match the live pod.
+	// +optional
+	// +patchMergeKey=uid
+	// +patchStrategy=merge
+	// +listType=map
+	// +listMapKey=uid
+	// +k8s:optional
+	// +k8s:listType=map
+	// +k8s:listMapKey=uid
+	// +k8s:maxItems=200
+	Scores []PodDeletionScore `json:"scores,omitempty" patchStrategy:"merge" patchMergeKey:"uid" protobuf:"bytes,2,rep,name=scores"`
+}
+
+// PodDeletionScore is one actor's advisory deletion preference for one pod.
+type PodDeletionScore struct {
+	// podName is the name of the pod in the slice's namespace.
+	// +required
+	// +k8s:required
+	// +k8s:format=k8s-long-name
+	PodName string `json:"podName" protobuf:"bytes,1,opt,name=podName"`
+
+	// uid is the UID of the pod. Consumers ignore an entry whose UID does not
+	// match the live pod.
+	// +required
+	// +k8s:required
+	// +k8s:format=k8s-uuid
+	UID apimachinerytypes.UID `json:"uid" protobuf:"bytes,2,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+
+	// score expresses deletion preference from 1 to 1000. Higher scores mean
+	// delete first; 1 is the weakest opinion.
+	// +required
+	// +k8s:required
+	// +k8s:minimum=1
+	// +k8s:maximum=1000
+	Score int32 `json:"score" protobuf:"varint,3,opt,name=score"`
+}
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+// +k8s:prerelease-lifecycle-gen:introduced=1.38
+
+// PodDeletionPreferenceSliceList contains a list of PodDeletionPreferenceSlice resources.
+type PodDeletionPreferenceSliceList struct {
+	metav1.TypeMeta `json:",inline"`
+
+	// metadata is the standard list metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// items is the list of PodDeletionPreferenceSlices.
+	Items []PodDeletionPreferenceSlice `json:"items" protobuf:"bytes,2,rep,name=items"`
+}

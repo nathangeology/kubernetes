@@ -11439,6 +11439,90 @@ var schemaYAML = typed.YAMLObject(`types:
     - fields:
       - fieldName: pod
         discriminatorValue: Pod
+- name: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreference
+  map:
+    fields:
+    - name: apiVersion
+      type:
+        scalar: string
+    - name: kind
+      type:
+        scalar: string
+    - name: metadata
+      type:
+        namedType: io.k8s.apimachinery.pkg.apis.meta.v1.ObjectMeta
+      default: {}
+    - name: spec
+      type:
+        namedType: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSpec
+      default: {}
+- name: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSlice
+  map:
+    fields:
+    - name: apiVersion
+      type:
+        scalar: string
+    - name: kind
+      type:
+        scalar: string
+    - name: metadata
+      type:
+        namedType: io.k8s.apimachinery.pkg.apis.meta.v1.ObjectMeta
+      default: {}
+    - name: spec
+      type:
+        namedType: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSliceSpec
+      default: {}
+- name: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSliceSpec
+  map:
+    fields:
+    - name: lastUpdateTime
+      type:
+        namedType: io.k8s.apimachinery.pkg.apis.meta.v1.Time
+    - name: scores
+      type:
+        list:
+          elementType:
+            namedType: io.k8s.api.lifecycle.v1alpha1.PodDeletionScore
+          elementRelationship: associative
+          keys:
+          - uid
+- name: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSpec
+  map:
+    fields:
+    - name: actor
+      type:
+        scalar: string
+      default: ""
+    - name: target
+      type:
+        namedType: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceTarget
+      default: {}
+- name: io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceTarget
+  map:
+    fields:
+    - name: controllerRef
+      type:
+        namedType: io.k8s.api.lifecycle.v1alpha1.TargetReference
+    unions:
+    - fields:
+      - fieldName: controllerRef
+        discriminatorValue: ControllerRef
+- name: io.k8s.api.lifecycle.v1alpha1.PodDeletionScore
+  map:
+    fields:
+    - name: podName
+      type:
+        scalar: string
+      default: ""
+    - name: score
+      type:
+        scalar: numeric
+      default: 0
+    - name: uid
+      type:
+        scalar: string
+      default: ""
 - name: io.k8s.api.lifecycle.v1alpha1.Requester
   map:
     fields:
@@ -11474,6 +11558,25 @@ var schemaYAML = typed.YAMLObject(`types:
       type:
         namedType: io.k8s.apimachinery.pkg.apis.meta.v1.Time
     elementRelationship: separable
+- name: io.k8s.api.lifecycle.v1alpha1.TargetReference
+  map:
+    fields:
+    - name: apiVersion
+      type:
+        scalar: string
+      default: ""
+    - name: kind
+      type:
+        scalar: string
+      default: ""
+    - name: name
+      type:
+        scalar: string
+      default: ""
+    - name: uid
+      type:
+        scalar: string
+      default: ""
 - name: io.k8s.api.lifecycle.v1alpha1.TargetResponder
   map:
     fields:

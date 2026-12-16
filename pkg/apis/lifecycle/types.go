@@ -588,3 +588,139 @@ type EvictionList struct {
 	// items is the list of Evictions.
 	Items []Eviction
 }
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+
+// PodDeletionPreference describes an actor's advisory preference for deleting pods
+// belonging to one controller. Scores are published separately in
+// PodDeletionPreferenceSlice objects owned by the preference.
+type PodDeletionPreference struct {
+	metav1.TypeMeta
+
+	// metadata is the standard object metadata.
+	// +optional
+	metav1.ObjectMeta
+
+	// spec identifies the actor and the target of the preference.
+	// The spec is immutable after creation.
+	// +required
+	Spec PodDeletionPreferenceSpec
+}
+
+// PodDeletionPreferenceSpec identifies the actor and target of a PodDeletionPreference.
+type PodDeletionPreferenceSpec struct {
+	// actor identifies the writer as a DNS subdomain, for example
+	// "horizontalpodautoscaler.autoscaling.k8s.io" or "karpenter.sh".
+	// +required
+	Actor string
+
+	// target identifies the pods for which this actor has a deletion preference.
+	// +required
+	Target PodDeletionPreferenceTarget
+}
+
+// PodDeletionPreferenceTarget identifies the pods for which an actor has a deletion preference.
+type PodDeletionPreferenceTarget struct {
+	// controllerRef references the pods' controller owner. The reference is copied
+	// from the pods' owner reference with controller: true. The referenced object
+	// is either in the same namespace as the preference or is cluster-scoped.
+	// +optional
+	ControllerRef *TargetReference
+}
+
+// TargetReference identifies an API object by group, version, kind, name and UID.
+type TargetReference struct {
+	// apiVersion is the API group and version of the referenced object, in the
+	// form "group/version", or "v1" for the core API group.
+	// +required
+	APIVersion string
+
+	// kind is the kind of the referenced object.
+	// +required
+	Kind string
+
+	// name is the name of the referenced object. The target is in the same
+	// namespace as the referencing object, or is cluster-scoped.
+	// +required
+	Name string
+
+	// uid is the UID of the referenced object.
+	// +required
+	UID apimachinerytypes.UID
+}
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+
+// PodDeletionPreferenceList contains a list of PodDeletionPreference resources.
+type PodDeletionPreferenceList struct {
+	metav1.TypeMeta
+
+	// metadata is the standard list metadata.
+	// +optional
+	metav1.ListMeta
+
+	// items is the list of PodDeletionPreferences.
+	Items []PodDeletionPreference
+}
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+
+// PodDeletionPreferenceSlice contains a chunk of an actor's pod deletion scores.
+// Slices are owned by a PodDeletionPreference through a controller owner reference.
+type PodDeletionPreferenceSlice struct {
+	metav1.TypeMeta
+
+	// metadata is the standard object metadata.
+	// +optional
+	metav1.ObjectMeta
+
+	// spec contains the actor's scores for a subset of pods.
+	// +required
+	Spec PodDeletionPreferenceSliceSpec
+}
+
+// PodDeletionPreferenceSliceSpec contains a chunk of an actor's pod deletion scores.
+type PodDeletionPreferenceSliceSpec struct {
+	// lastUpdateTime is when the actor last changed the scores in this slice.
+	// It is informational; entries do not expire based on this timestamp.
+	// +optional
+	LastUpdateTime *metav1.Time
+
+	// scores contains at most 200 pod scores, keyed by uid. Entries for
+	// different incarnations of a pod may share podName. Consumers merge
+	// entries for the same UID across slices owned by the preference and
+	// ignore entries whose UID does not match the live pod.
+	// +optional
+	Scores []PodDeletionScore
+}
+
+// PodDeletionScore is one actor's advisory deletion preference for one pod.
+type PodDeletionScore struct {
+	// podName is the name of the pod in the slice's namespace.
+	// +required
+	PodName string
+
+	// uid is the UID of the pod. Consumers ignore an entry whose UID does not
+	// match the live pod.
+	// +required
+	UID apimachinerytypes.UID
+
+	// score expresses deletion preference from 1 to 1000. Higher scores mean
+	// delete first; 1 is the weakest opinion.
+	// +required
+	Score int32
+}
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+
+// PodDeletionPreferenceSliceList contains a list of PodDeletionPreferenceSlice resources.
+type PodDeletionPreferenceSliceList struct {
+	metav1.TypeMeta
+
+	// metadata is the standard list metadata.
+	// +optional
+	metav1.ListMeta
+
+	// items is the list of PodDeletionPreferenceSlices.
+	Items []PodDeletionPreferenceSlice
+}

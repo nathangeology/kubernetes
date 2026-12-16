@@ -26,6 +26,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	apiv1 "k8s.io/api/core/v1"
+	lifecyclev1alpha1 "k8s.io/api/lifecycle/v1alpha1"
 	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -8676,6 +8677,225 @@ func TestPrintResourcePoolStatusRequest(t *testing.T) {
 		if !reflect.DeepEqual(test.expected, rows) {
 			t.Errorf("%d mismatch: %s", i, cmp.Diff(test.expected, rows))
 		}
+	}
+}
+
+func TestPrintPodDeletionPreference(t *testing.T) {
+	now := time.Now().UTC()
+	creationTimestamp := metav1.NewTime(now.AddDate(0, 0, -5))
+
+	tests := []struct {
+		name     string
+		obj      lifecycle.PodDeletionPreference
+		expected []metav1.TableRow
+	}{
+		{
+			name: "controller target",
+			obj: lifecycle.PodDeletionPreference{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:              "web-preference",
+					Namespace:         "ns1",
+					CreationTimestamp: creationTimestamp,
+				},
+				Spec: lifecycle.PodDeletionPreferenceSpec{
+					Actor: "horizontalpodautoscaler.autoscaling.k8s.io",
+					Target: lifecycle.PodDeletionPreferenceTarget{
+						ControllerRef: &lifecycle.TargetReference{
+							APIVersion: "apps/v1",
+							Kind:       "Deployment",
+							Name:       "web",
+						},
+					},
+				},
+			},
+			expected: []metav1.TableRow{
+				{Cells: []interface{}{"web-preference", "horizontalpodautoscaler.autoscaling.k8s.io", "Deployment/web", "5d"}},
+			},
+		},
+		{
+			name: "no controller target",
+			obj: lifecycle.PodDeletionPreference{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:              "worker-preference",
+					CreationTimestamp: creationTimestamp,
+				},
+				Spec: lifecycle.PodDeletionPreferenceSpec{Actor: "karpenter.sh"},
+			},
+			expected: []metav1.TableRow{
+				{Cells: []interface{}{"worker-preference", "karpenter.sh", "<unset>", "5d"}},
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			rows, err := printPodDeletionPreference(&test.obj, printers.GenerateOptions{})
+			if err != nil {
+				t.Fatalf("print PodDeletionPreference: %v", err)
+			}
+			if len(rows) != 1 {
+				t.Fatalf("got %d rows, want 1", len(rows))
+			}
+			rows[0].Object.Object = nil
+			if !reflect.DeepEqual(test.expected, rows) {
+				t.Errorf("mismatch: %s", cmp.Diff(test.expected, rows))
+			}
+		})
+	}
+}
+
+func TestPrintPodDeletionPreferenceList(t *testing.T) {
+	creationTimestamp := metav1.NewTime(time.Now().UTC().AddDate(0, 0, -5))
+	list := lifecycle.PodDeletionPreferenceList{
+		Items: []lifecycle.PodDeletionPreference{
+			{
+				ObjectMeta: metav1.ObjectMeta{Name: "web-preference", CreationTimestamp: creationTimestamp},
+				Spec: lifecycle.PodDeletionPreferenceSpec{
+					Actor: "horizontalpodautoscaler.autoscaling.k8s.io",
+					Target: lifecycle.PodDeletionPreferenceTarget{
+						ControllerRef: &lifecycle.TargetReference{Kind: "Deployment", Name: "web"},
+					},
+				},
+			},
+			{
+				ObjectMeta: metav1.ObjectMeta{Name: "database-preference", CreationTimestamp: creationTimestamp},
+				Spec: lifecycle.PodDeletionPreferenceSpec{
+					Actor: "drain.example.com",
+					Target: lifecycle.PodDeletionPreferenceTarget{
+						ControllerRef: &lifecycle.TargetReference{Kind: "StatefulSet", Name: "database"},
+					},
+				},
+			},
+		},
+	}
+	expected := []metav1.TableRow{
+		{Cells: []interface{}{"web-preference", "horizontalpodautoscaler.autoscaling.k8s.io", "Deployment/web", "5d"}},
+		{Cells: []interface{}{"database-preference", "drain.example.com", "StatefulSet/database", "5d"}},
+	}
+
+	rows, err := printPodDeletionPreferenceList(&list, printers.GenerateOptions{})
+	if err != nil {
+		t.Fatalf("print PodDeletionPreferenceList: %v", err)
+	}
+	for i := range rows {
+		rows[i].Object.Object = nil
+	}
+	if !reflect.DeepEqual(expected, rows) {
+		t.Errorf("mismatch: %s", cmp.Diff(expected, rows))
+	}
+}
+
+func TestPrintPodDeletionPreferenceSlice(t *testing.T) {
+	now := time.Now().UTC()
+	creationTimestamp := metav1.NewTime(now.AddDate(0, 0, -5))
+	lastUpdateTime := metav1.NewTime(now.AddDate(0, 0, -2))
+
+	tests := []struct {
+		name     string
+		obj      lifecycle.PodDeletionPreferenceSlice
+		expected []metav1.TableRow
+	}{
+		{
+			name: "preference and scores",
+			obj: lifecycle.PodDeletionPreferenceSlice{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "web-preference-abc",
+					Namespace: "ns1",
+					Labels: map[string]string{
+						lifecyclev1alpha1.PodDeletionPreferenceNameLabelKey: "web-preference",
+					},
+					CreationTimestamp: creationTimestamp,
+				},
+				Spec: lifecycle.PodDeletionPreferenceSliceSpec{
+					LastUpdateTime: &lastUpdateTime,
+					Scores: []lifecycle.PodDeletionScore{
+						{PodName: "web-1", Score: 100},
+						{PodName: "web-2", Score: 200},
+					},
+				},
+			},
+			expected: []metav1.TableRow{
+				{Cells: []interface{}{"web-preference-abc", "web-preference", int64(2), "2d", "5d"}},
+			},
+		},
+		{
+			name: "no preference or last update",
+			obj: lifecycle.PodDeletionPreferenceSlice{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:              "orphaned-slice",
+					CreationTimestamp: creationTimestamp,
+				},
+			},
+			expected: []metav1.TableRow{
+				{Cells: []interface{}{"orphaned-slice", "<unset>", int64(0), "<none>", "5d"}},
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			rows, err := printPodDeletionPreferenceSlice(&test.obj, printers.GenerateOptions{})
+			if err != nil {
+				t.Fatalf("print PodDeletionPreferenceSlice: %v", err)
+			}
+			if len(rows) != 1 {
+				t.Fatalf("got %d rows, want 1", len(rows))
+			}
+			rows[0].Object.Object = nil
+			if !reflect.DeepEqual(test.expected, rows) {
+				t.Errorf("mismatch: %s", cmp.Diff(test.expected, rows))
+			}
+		})
+	}
+}
+
+func TestPrintPodDeletionPreferenceSliceList(t *testing.T) {
+	now := time.Now().UTC()
+	creationTimestamp := metav1.NewTime(now.AddDate(0, 0, -5))
+	lastUpdateTime := metav1.NewTime(now.AddDate(0, 0, -2))
+	list := lifecycle.PodDeletionPreferenceSliceList{
+		Items: []lifecycle.PodDeletionPreferenceSlice{
+			{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:              "web-preference-abc",
+					Labels:            map[string]string{lifecyclev1alpha1.PodDeletionPreferenceNameLabelKey: "web-preference"},
+					CreationTimestamp: creationTimestamp,
+				},
+				Spec: lifecycle.PodDeletionPreferenceSliceSpec{
+					LastUpdateTime: &lastUpdateTime,
+					Scores:         []lifecycle.PodDeletionScore{{PodName: "web-1"}},
+				},
+			},
+			{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:              "web-preference-def",
+					Labels:            map[string]string{lifecyclev1alpha1.PodDeletionPreferenceNameLabelKey: "web-preference"},
+					CreationTimestamp: creationTimestamp,
+				},
+				Spec: lifecycle.PodDeletionPreferenceSliceSpec{
+					LastUpdateTime: &lastUpdateTime,
+					Scores: []lifecycle.PodDeletionScore{
+						{PodName: "web-2"},
+						{PodName: "web-3"},
+					},
+				},
+			},
+		},
+	}
+	expected := []metav1.TableRow{
+		{Cells: []interface{}{"web-preference-abc", "web-preference", int64(1), "2d", "5d"}},
+		{Cells: []interface{}{"web-preference-def", "web-preference", int64(2), "2d", "5d"}},
+	}
+
+	rows, err := printPodDeletionPreferenceSliceList(&list, printers.GenerateOptions{})
+	if err != nil {
+		t.Fatalf("print PodDeletionPreferenceSliceList: %v", err)
+	}
+	for i := range rows {
+		rows[i].Object.Object = nil
+	}
+	if !reflect.DeepEqual(expected, rows) {
+		t.Errorf("mismatch: %s", cmp.Diff(expected, rows))
 	}
 }
 

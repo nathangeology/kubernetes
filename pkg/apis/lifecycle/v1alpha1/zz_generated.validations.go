@@ -72,6 +72,36 @@ func RegisterValidations(scheme *runtime.Scheme) error {
 				field.InternalError(nil, fmt.Errorf("no validation found for %T, subresource: %v", obj, op.Request.SubresourcePath())),
 			}
 		})
+	// type PodDeletionPreference
+	scheme.AddValidationFunc(
+		(*lifecyclev1alpha1.PodDeletionPreference)(nil),
+		func(ctx context.Context, op operation.Operation, obj, oldObj interface{}) field.ErrorList {
+			switch op.Request.SubresourcePath() {
+			case "/":
+				return Validate_PodDeletionPreference(
+					ctx, op, nil, /* fldPath */
+					obj.(*lifecyclev1alpha1.PodDeletionPreference),
+					safe.Cast[*lifecyclev1alpha1.PodDeletionPreference](oldObj))
+			}
+			return field.ErrorList{
+				field.InternalError(nil, fmt.Errorf("no validation found for %T, subresource: %v", obj, op.Request.SubresourcePath())),
+			}
+		})
+	// type PodDeletionPreferenceSlice
+	scheme.AddValidationFunc(
+		(*lifecyclev1alpha1.PodDeletionPreferenceSlice)(nil),
+		func(ctx context.Context, op operation.Operation, obj, oldObj interface{}) field.ErrorList {
+			switch op.Request.SubresourcePath() {
+			case "/":
+				return Validate_PodDeletionPreferenceSlice(
+					ctx, op, nil, /* fldPath */
+					obj.(*lifecyclev1alpha1.PodDeletionPreferenceSlice),
+					safe.Cast[*lifecyclev1alpha1.PodDeletionPreferenceSlice](oldObj))
+			}
+			return field.ErrorList{
+				field.InternalError(nil, fmt.Errorf("no validation found for %T, subresource: %v", obj, op.Request.SubresourcePath())),
+			}
+		})
 	return nil
 }
 
@@ -969,6 +999,447 @@ func Validate_EvictionTarget(
 	return errs
 }
 
+// Validate_PodDeletionPreference validates an instance of PodDeletionPreference according
+// to declarative validation rules in the API schema.
+func Validate_PodDeletionPreference(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.PodDeletionPreference) (errs field.ErrorList) {
+
+	// field lifecyclev1alpha1.PodDeletionPreference.TypeMeta has no validation
+
+	{ // field lifecyclev1alpha1.PodDeletionPreference.ObjectMeta
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *v1.ObjectMeta,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			func() { // cohort = "name"
+				if e := validate.Subfield(ctx, op, fldPath, obj, oldObj, "name",
+					func(o *v1.ObjectMeta) *string { return &o.Name }, validate.DirectEqual, validate.LongName).MarkAlpha(); len(e) != 0 {
+					errs = append(errs, e...)
+				}
+			}()
+			// call the type's validation function
+			errs = append(errs, validation.Validate_ObjectMeta(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreference) *v1.ObjectMeta {
+				return &oldObj.ObjectMeta
+			})
+		errs = append(errs, fn(fldPath.Child("metadata"), &obj.ObjectMeta, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionPreference.Spec
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceSpec,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// +k8s:required on non-pointer struct fields is purely documentation
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.Immutable(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodDeletionPreferenceSpec(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreference) *lifecyclev1alpha1.PodDeletionPreferenceSpec {
+				return &oldObj.Spec
+			})
+		errs = append(errs, fn(fldPath.Child("spec"), &obj.Spec, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
+// Validate_PodDeletionPreferenceSlice validates an instance of PodDeletionPreferenceSlice according
+// to declarative validation rules in the API schema.
+func Validate_PodDeletionPreferenceSlice(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceSlice) (errs field.ErrorList) {
+
+	// field lifecyclev1alpha1.PodDeletionPreferenceSlice.TypeMeta has no validation
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceSlice.ObjectMeta
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *v1.ObjectMeta,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			func() { // cohort = "name"
+				if e := validate.Subfield(ctx, op, fldPath, obj, oldObj, "name",
+					func(o *v1.ObjectMeta) *string { return &o.Name }, validate.DirectEqual, validate.LongName).MarkAlpha(); len(e) != 0 {
+					errs = append(errs, e...)
+				}
+			}()
+			// call the type's validation function
+			errs = append(errs, validation.Validate_ObjectMeta(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceSlice) *v1.ObjectMeta {
+				return &oldObj.ObjectMeta
+			})
+		errs = append(errs, fn(fldPath.Child("metadata"), &obj.ObjectMeta, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceSlice.Spec
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// +k8s:required on non-pointer struct fields is purely documentation
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodDeletionPreferenceSliceSpec(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceSlice) *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec {
+				return &oldObj.Spec
+			})
+		errs = append(errs, fn(fldPath.Child("spec"), &obj.Spec, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
+// Validate_PodDeletionPreferenceSliceSpec validates an instance of PodDeletionPreferenceSliceSpec according
+// to declarative validation rules in the API schema.
+func Validate_PodDeletionPreferenceSliceSpec(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec) (errs field.ErrorList) {
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceSliceSpec.LastUpdateTime
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *v1.Time,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec) *v1.Time {
+				return oldObj.LastUpdateTime
+			})
+		errs = append(errs, fn(fldPath.Child("lastUpdateTime"), obj.LastUpdateTime, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceSliceSpec.Scores
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj []lifecyclev1alpha1.PodDeletionScore,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.MaxItems(ctx, op, fldPath, obj, oldObj, 200).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if e := validate.OptionalSlice(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// lists with map semantics require unique keys
+			if e := validate.ValSliceUnique(ctx, op, fldPath, obj, oldObj,
+				func(a *lifecyclev1alpha1.PodDeletionScore, b *lifecyclev1alpha1.PodDeletionScore) bool {
+					return a.UID == b.UID
+				}); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			// iterate the list and call the type's validation function
+			if e := validate.EachValSliceVal(ctx, op, fldPath, obj, oldObj,
+				func(a *lifecyclev1alpha1.PodDeletionScore, b *lifecyclev1alpha1.PodDeletionScore) bool {
+					return a.UID == b.UID
+				}, validate.DirectEqual, Validate_PodDeletionScore); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec) []lifecyclev1alpha1.PodDeletionScore {
+				return oldObj.Scores
+			})
+		errs = append(errs, fn(fldPath.Child("scores"), obj.Scores, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
+// Validate_PodDeletionPreferenceSpec validates an instance of PodDeletionPreferenceSpec according
+// to declarative validation rules in the API schema.
+func Validate_PodDeletionPreferenceSpec(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceSpec) (errs field.ErrorList) {
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceSpec.Actor
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *string,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			if e := validate.LongName(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceSpec) *string {
+				return &oldObj.Actor
+			})
+		errs = append(errs, fn(fldPath.Child("actor"), &obj.Actor, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceSpec.Target
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceTarget,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// +k8s:required on non-pointer struct fields is purely documentation
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if validate.SemanticDeepEqual(obj, oldObj) {
+					return nil
+				}
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodDeletionPreferenceTarget(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceSpec) *lifecyclev1alpha1.PodDeletionPreferenceTarget {
+				return &oldObj.Target
+			})
+		errs = append(errs, fn(fldPath.Child("target"), &obj.Target, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
+var unionMembershipFor_k8s_io_api_lifecycle_v1alpha1_PodDeletionPreferenceTarget_ = validate.NewUnionMembership(validate.NewUnionMember("controllerRef"))
+
+// Validate_PodDeletionPreferenceTarget validates an instance of PodDeletionPreferenceTarget according
+// to declarative validation rules in the API schema.
+func Validate_PodDeletionPreferenceTarget(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.PodDeletionPreferenceTarget) (errs field.ErrorList) {
+
+	if e := validate.Union(ctx, op, fldPath, obj, oldObj, unionMembershipFor_k8s_io_api_lifecycle_v1alpha1_PodDeletionPreferenceTarget_,
+		func(obj *lifecyclev1alpha1.PodDeletionPreferenceTarget) bool {
+			if obj == nil {
+				return false
+			}
+			return obj.ControllerRef != nil
+		}); len(e) != 0 {
+		errs = append(errs, e...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionPreferenceTarget.ControllerRef
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *lifecyclev1alpha1.TargetReference,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_TargetReference(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionPreferenceTarget) *lifecyclev1alpha1.TargetReference {
+				return oldObj.ControllerRef
+			})
+		errs = append(errs, fn(fldPath.Child("controllerRef"), obj.ControllerRef, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
+// Validate_PodDeletionScore validates an instance of PodDeletionScore according
+// to declarative validation rules in the API schema.
+func Validate_PodDeletionScore(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.PodDeletionScore) (errs field.ErrorList) {
+
+	{ // field lifecyclev1alpha1.PodDeletionScore.PodName
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *string,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			if e := validate.LongName(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionScore) *string {
+				return &oldObj.PodName
+			})
+		errs = append(errs, fn(fldPath.Child("podName"), &obj.PodName, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionScore.UID
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *types.UID,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			if e := validate.UUID(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionScore) *types.UID {
+				return &oldObj.UID
+			})
+		errs = append(errs, fn(fldPath.Child("uid"), &obj.UID, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.PodDeletionScore.Score
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *int32,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			if e := validate.Maximum(ctx, op, fldPath, obj, oldObj, 1000); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			if e := validate.Minimum(ctx, op, fldPath, obj, oldObj, 1); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.PodDeletionScore) *int32 {
+				return &oldObj.Score
+			})
+		errs = append(errs, fn(fldPath.Child("score"), &obj.Score, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
 // Validate_Requester validates an instance of Requester according
 // to declarative validation rules in the API schema.
 func Validate_Requester(
@@ -1258,6 +1729,134 @@ func Validate_ResponderStatus(
 				return oldObj.Message
 			})
 		errs = append(errs, fn(fldPath.Child("message"), obj.Message, oldVal, oldObj != nil)...)
+	}
+
+	return errs
+}
+
+// Validate_TargetReference validates an instance of TargetReference according
+// to declarative validation rules in the API schema.
+func Validate_TargetReference(
+	ctx context.Context, op operation.Operation, fldPath *field.Path,
+	obj, oldObj *lifecyclev1alpha1.TargetReference) (errs field.ErrorList) {
+
+	{ // field lifecyclev1alpha1.TargetReference.APIVersion
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *string,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.TargetReference) *string {
+				return &oldObj.APIVersion
+			})
+		errs = append(errs, fn(fldPath.Child("apiVersion"), &obj.APIVersion, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.TargetReference.Kind
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *string,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.TargetReference) *string {
+				return &oldObj.Kind
+			})
+		errs = append(errs, fn(fldPath.Child("kind"), &obj.Kind, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.TargetReference.Name
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *string,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.TargetReference) *string {
+				return &oldObj.Name
+			})
+		errs = append(errs, fn(fldPath.Child("name"), &obj.Name, oldVal, oldObj != nil)...)
+	}
+
+	{ // field lifecyclev1alpha1.TargetReference.UID
+		fn := func(
+			fldPath *field.Path,
+			obj, oldObj *types.UID,
+			oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update {
+				if obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj) {
+					return nil
+				}
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj).MarkShortCircuit(); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			if e := validate.UUID(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+			}
+			return
+		}
+		oldVal := safe.Field(oldObj,
+			func(oldObj *lifecyclev1alpha1.TargetReference) *types.UID {
+				return &oldObj.UID
+			})
+		errs = append(errs, fn(fldPath.Child("uid"), &obj.UID, oldVal, oldObj != nil)...)
 	}
 
 	return errs

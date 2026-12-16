@@ -29,6 +29,8 @@ import (
 	"k8s.io/kubernetes/pkg/features"
 	evictionstorage "k8s.io/kubernetes/pkg/registry/lifecycle/eviction/storage"
 	evictionrequeststorage "k8s.io/kubernetes/pkg/registry/lifecycle/evictionrequest/storage"
+	poddeletionpreferencestorage "k8s.io/kubernetes/pkg/registry/lifecycle/poddeletionpreference/storage"
+	poddeletionpreferenceslicestorage "k8s.io/kubernetes/pkg/registry/lifecycle/poddeletionpreferenceslice/storage"
 	"k8s.io/utils/clock"
 )
 
@@ -74,6 +76,29 @@ func (p RESTStorageProvider) v1alpha1Storage(apiResourceConfigSource serverstora
 			storage[resource+"/status"] = evictionRequestStatusStorage
 		} else {
 			klog.Warning("EvictionRequest storage is disabled because the EvictionRequestAPI feature gate is disabled")
+		}
+	}
+
+	if resource := "poddeletionpreferences"; apiResourceConfigSource.ResourceEnabled(lifecyclev1alpha1.SchemeGroupVersion.WithResource(resource)) {
+		if utilfeature.DefaultFeatureGate.Enabled(features.PodDeletionPreference) {
+			podDeletionPreferenceStorage, err := poddeletionpreferencestorage.NewREST(restOptionsGetter)
+			if err != nil {
+				return storage, err
+			}
+			storage[resource] = podDeletionPreferenceStorage
+		} else {
+			klog.Warning("PodDeletionPreference storage is disabled because the PodDeletionPreference feature gate is disabled")
+		}
+	}
+	if resource := "poddeletionpreferenceslices"; apiResourceConfigSource.ResourceEnabled(lifecyclev1alpha1.SchemeGroupVersion.WithResource(resource)) {
+		if utilfeature.DefaultFeatureGate.Enabled(features.PodDeletionPreference) {
+			podDeletionPreferenceSliceStorage, err := poddeletionpreferenceslicestorage.NewREST(restOptionsGetter)
+			if err != nil {
+				return storage, err
+			}
+			storage[resource] = podDeletionPreferenceSliceStorage
+		} else {
+			klog.Warning("PodDeletionPreferenceSlice storage is disabled because the PodDeletionPreference feature gate is disabled")
 		}
 	}
 

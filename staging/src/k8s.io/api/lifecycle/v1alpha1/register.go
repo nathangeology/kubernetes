@@ -48,6 +48,10 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&EvictionList{},
 		&EvictionRequest{},
 		&EvictionRequestList{},
+		&PodDeletionPreference{},
+		&PodDeletionPreferenceList{},
+		&PodDeletionPreferenceSlice{},
+		&PodDeletionPreferenceSliceList{},
 	)
 
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)

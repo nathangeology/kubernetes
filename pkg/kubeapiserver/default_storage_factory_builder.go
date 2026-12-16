@@ -91,6 +91,8 @@ func NewStorageFactoryConfigEffectiveVersion(effectiveVersion basecompatibility.
 		scheduling.Resource("compositepodgroups").WithVersion("v1beta1"),
 		lifecycle.Resource("evictions").WithVersion("v1alpha1"),
 		lifecycle.Resource("evictionrequests").WithVersion("v1alpha1"),
+		lifecycle.Resource("poddeletionpreferences").WithVersion("v1alpha1"),
+		lifecycle.Resource("poddeletionpreferenceslices").WithVersion("v1alpha1"),
 	}
 	return &StorageFactoryConfig{
 		Serializer:                legacyscheme.Codecs,

@@ -33,3 +33,19 @@ type EvictionRequestListerExpansion interface{}
 // EvictionRequestNamespaceListerExpansion allows custom methods to be added to
 // EvictionRequestNamespaceLister.
 type EvictionRequestNamespaceListerExpansion interface{}
+
+// PodDeletionPreferenceListerExpansion allows custom methods to be added to
+// PodDeletionPreferenceLister.
+type PodDeletionPreferenceListerExpansion interface{}
+
+// PodDeletionPreferenceNamespaceListerExpansion allows custom methods to be added to
+// PodDeletionPreferenceNamespaceLister.
+type PodDeletionPreferenceNamespaceListerExpansion interface{}
+
+// PodDeletionPreferenceSliceListerExpansion allows custom methods to be added to
+// PodDeletionPreferenceSliceLister.
+type PodDeletionPreferenceSliceListerExpansion interface{}
+
+// PodDeletionPreferenceSliceNamespaceListerExpansion allows custom methods to be added to
+// PodDeletionPreferenceSliceNamespaceLister.
+type PodDeletionPreferenceSliceNamespaceListerExpansion interface{}

@@ -51,6 +51,10 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&EvictionList{},
 		&EvictionRequest{},
 		&EvictionRequestList{},
+		&PodDeletionPreference{},
+		&PodDeletionPreferenceList{},
+		&PodDeletionPreferenceSlice{},
+		&PodDeletionPreferenceSliceList{},
 	)
 	return nil
 }

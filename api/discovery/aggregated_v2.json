@@ -2622,6 +2622,46 @@
                 "update",
                 "watch"
               ]
+            },
+            {
+              "resource": "poddeletionpreferences",
+              "responseKind": {
+                "group": "",
+                "kind": "PodDeletionPreference",
+                "version": ""
+              },
+              "scope": "Namespaced",
+              "singularResource": "poddeletionpreference",
+              "verbs": [
+                "create",
+                "delete",
+                "deletecollection",
+                "get",
+                "list",
+                "patch",
+                "update",
+                "watch"
+              ]
+            },
+            {
+              "resource": "poddeletionpreferenceslices",
+              "responseKind": {
+                "group": "",
+                "kind": "PodDeletionPreferenceSlice",
+                "version": ""
+              },
+              "scope": "Namespaced",
+              "singularResource": "poddeletionpreferenceslice",
+              "verbs": [
+                "create",
+                "delete",
+                "deletecollection",
+                "get",
+                "list",
+                "patch",
+                "update",
+                "watch"
+              ]
             }
           ],
           "version": "v1alpha1"

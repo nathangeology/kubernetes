@@ -21,3 +21,7 @@ package v1alpha1
 type EvictionExpansion interface{}
 
 type EvictionRequestExpansion interface{}
+
+type PodDeletionPreferenceExpansion interface{}
+
+type PodDeletionPreferenceSliceExpansion interface{}

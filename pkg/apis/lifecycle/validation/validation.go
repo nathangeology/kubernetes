@@ -564,6 +564,38 @@ func timeNear(a, b time.Time, skew time.Duration) bool {
 	return a.After(b.Add(-skew)) && a.Before(b.Add(skew))
 }
 
+// ValidatePodDeletionPreference validates a PodDeletionPreference.
+func ValidatePodDeletionPreference(preference *lifecycle.PodDeletionPreference) field.ErrorList {
+	return validatePodDeletionObjectMeta(&preference.ObjectMeta)
+	// Spec validation is covered by declarative validation.
+}
+
+// ValidatePodDeletionPreferenceUpdate validates a PodDeletionPreference update.
+func ValidatePodDeletionPreferenceUpdate(preference, oldPreference *lifecycle.PodDeletionPreference) field.ErrorList {
+	allErrs := apivalidation.ValidateObjectMetaUpdate(&preference.ObjectMeta, &oldPreference.ObjectMeta, field.NewPath("metadata"))
+	// Spec validation, including immutability, is covered by declarative validation.
+	return allErrs
+}
+
+// ValidatePodDeletionPreferenceSlice validates a PodDeletionPreferenceSlice.
+func ValidatePodDeletionPreferenceSlice(slice *lifecycle.PodDeletionPreferenceSlice) field.ErrorList {
+	return validatePodDeletionObjectMeta(&slice.ObjectMeta)
+	// Spec validation is covered by declarative validation.
+}
+
+// ValidatePodDeletionPreferenceSliceUpdate validates a PodDeletionPreferenceSlice update.
+func ValidatePodDeletionPreferenceSliceUpdate(slice, oldSlice *lifecycle.PodDeletionPreferenceSlice) field.ErrorList {
+	return apivalidation.ValidateObjectMetaUpdate(&slice.ObjectMeta, &oldSlice.ObjectMeta, field.NewPath("metadata"))
+	// Spec validation is covered by declarative validation.
+}
+
+func validatePodDeletionObjectMeta(objectMeta *v1.ObjectMeta) field.ErrorList {
+	validateLongName := func(fldPath *field.Path, name string) field.ErrorList {
+		return validate.LongName(context.Background(), operation.Operation{}, fldPath, &name, nil).MarkCoveredByDeclarative()
+	}
+	return apivalidation.ValidateObjectMetaWithOpts(objectMeta, true, validateLongName, field.NewPath("metadata"))
+}
+
 // SortTargetResponders returns highest priority responders on a lower indes.
 // If there are responders with the same priority, the responder whose domain name comes first in the
 // alphabetical higher domain order, will be picked. This means that the top domain labels are compared

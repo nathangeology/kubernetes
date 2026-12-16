@@ -378,6 +378,142 @@ message EvictionTarget {
   optional EvictionPodReference pod = 1;
 }
 
+// PodDeletionPreference describes an actor's advisory preference for deleting pods
+// belonging to one controller. Scores are published separately in
+// PodDeletionPreferenceSlice objects owned by the preference.
+//
+// +k8s:validation-gen-nolint // Note: remove this when the API got GA
+message PodDeletionPreference {
+  // metadata is the standard object metadata.
+  // More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+  // +optional
+  // +k8s:alpha(since: "1.38")=+k8s:subfield(name)=+k8s:format=k8s-long-name
+  optional .k8s.io.apimachinery.pkg.apis.meta.v1.ObjectMeta metadata = 1;
+
+  // spec identifies the actor and the target of the preference.
+  // The spec is immutable after creation.
+  // +required
+  // +k8s:required
+  // +k8s:immutable
+  optional PodDeletionPreferenceSpec spec = 2;
+}
+
+// PodDeletionPreferenceList contains a list of PodDeletionPreference resources.
+message PodDeletionPreferenceList {
+  // metadata is the standard list metadata.
+  // More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+  // +optional
+  optional .k8s.io.apimachinery.pkg.apis.meta.v1.ListMeta metadata = 1;
+
+  // items is the list of PodDeletionPreferences.
+  repeated PodDeletionPreference items = 2;
+}
+
+// PodDeletionPreferenceSlice contains a chunk of an actor's pod deletion scores.
+// Slices are owned by a PodDeletionPreference through a controller owner reference.
+// A slice carries the lifecycle.k8s.io/preference-name label to identify its parent
+// for label-selector queries.
+//
+// +k8s:validation-gen-nolint // Note: remove this when the API got GA
+message PodDeletionPreferenceSlice {
+  // metadata is the standard object metadata.
+  // More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+  // +optional
+  // +k8s:alpha(since: "1.38")=+k8s:subfield(name)=+k8s:format=k8s-long-name
+  optional .k8s.io.apimachinery.pkg.apis.meta.v1.ObjectMeta metadata = 1;
+
+  // spec contains the actor's scores for a subset of pods.
+  // +required
+  // +k8s:required
+  optional PodDeletionPreferenceSliceSpec spec = 2;
+}
+
+// PodDeletionPreferenceSliceList contains a list of PodDeletionPreferenceSlice resources.
+message PodDeletionPreferenceSliceList {
+  // metadata is the standard list metadata.
+  // More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+  // +optional
+  optional .k8s.io.apimachinery.pkg.apis.meta.v1.ListMeta metadata = 1;
+
+  // items is the list of PodDeletionPreferenceSlices.
+  repeated PodDeletionPreferenceSlice items = 2;
+}
+
+// PodDeletionPreferenceSliceSpec contains a chunk of an actor's pod deletion scores.
+message PodDeletionPreferenceSliceSpec {
+  // lastUpdateTime is when the actor last changed the scores in this slice.
+  // It is informational; entries do not expire based on this timestamp.
+  // +optional
+  // +k8s:optional
+  optional .k8s.io.apimachinery.pkg.apis.meta.v1.Time lastUpdateTime = 1;
+
+  // scores contains at most 200 pod scores, keyed by uid. Entries for
+  // different incarnations of a pod may share podName. Consumers merge
+  // entries for the same UID across slices owned by the preference and
+  // ignore entries whose UID does not match the live pod.
+  // +optional
+  // +patchMergeKey=uid
+  // +patchStrategy=merge
+  // +listType=map
+  // +listMapKey=uid
+  // +k8s:optional
+  // +k8s:listType=map
+  // +k8s:listMapKey=uid
+  // +k8s:maxItems=200
+  repeated PodDeletionScore scores = 2;
+}
+
+// PodDeletionPreferenceSpec identifies the actor and target of a PodDeletionPreference.
+message PodDeletionPreferenceSpec {
+  // actor identifies the writer as a DNS subdomain, for example
+  // "horizontalpodautoscaler.autoscaling.k8s.io" or "karpenter.sh".
+  // +required
+  // +k8s:required
+  // +k8s:format=k8s-long-name
+  optional string actor = 1;
+
+  // target identifies the pods for which this actor has a deletion preference.
+  // +required
+  // +k8s:required
+  optional PodDeletionPreferenceTarget target = 2;
+}
+
+// PodDeletionPreferenceTarget identifies the pods for which an actor has a deletion preference.
+// +union
+message PodDeletionPreferenceTarget {
+  // controllerRef references the pods' controller owner. The reference is copied
+  // from the pods' owner reference with controller: true. The referenced object
+  // is either in the same namespace as the preference or is cluster-scoped.
+  // +optional
+  // +k8s:optional
+  // +k8s:unionMember
+  optional TargetReference controllerRef = 1;
+}
+
+// PodDeletionScore is one actor's advisory deletion preference for one pod.
+message PodDeletionScore {
+  // podName is the name of the pod in the slice's namespace.
+  // +required
+  // +k8s:required
+  // +k8s:format=k8s-long-name
+  optional string podName = 1;
+
+  // uid is the UID of the pod. Consumers ignore an entry whose UID does not
+  // match the live pod.
+  // +required
+  // +k8s:required
+  // +k8s:format=k8s-uuid
+  optional string uid = 2;
+
+  // score expresses deletion preference from 1 to 1000. Higher scores mean
+  // delete first; 1 is the weakest opinion.
+  // +required
+  // +k8s:required
+  // +k8s:minimum=1
+  // +k8s:maximum=1000
+  optional int32 score = 3;
+}
+
 // Requester allows you to identify the entity, that requested the eviction of the target.
 // +structType=atomic
 message Requester {
@@ -465,6 +601,32 @@ message ResponderStatus {
   // +k8s:optional
   // +k8s:maxLength=4000
   optional string message = 6;
+}
+
+// TargetReference identifies an API object by group, version, kind, name and UID.
+message TargetReference {
+  // apiVersion is the API group and version of the referenced object, in the
+  // form "group/version", or "v1" for the core API group.
+  // +required
+  // +k8s:required
+  optional string apiVersion = 1;
+
+  // kind is the kind of the referenced object.
+  // +required
+  // +k8s:required
+  optional string kind = 2;
+
+  // name is the name of the referenced object. The target is in the same
+  // namespace as the referencing object, or is cluster-scoped.
+  // +required
+  // +k8s:required
+  optional string name = 3;
+
+  // uid is the UID of the referenced object.
+  // +required
+  // +k8s:required
+  // +k8s:format=k8s-uuid
+  optional string uid = 4;
 }
 
 // TargetResponder allows you to specify the responder reacting to the Eviction.

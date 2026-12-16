@@ -36,6 +36,14 @@ func (c *FakeLifecycleV1alpha1) EvictionRequests(namespace string) v1alpha1.Evic
 	return newFakeEvictionRequests(c, namespace)
 }
 
+func (c *FakeLifecycleV1alpha1) PodDeletionPreferences(namespace string) v1alpha1.PodDeletionPreferenceInterface {
+	return newFakePodDeletionPreferences(c, namespace)
+}
+
+func (c *FakeLifecycleV1alpha1) PodDeletionPreferenceSlices(namespace string) v1alpha1.PodDeletionPreferenceSliceInterface {
+	return newFakePodDeletionPreferenceSlices(c, namespace)
+}
+
 // RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
 func (c *FakeLifecycleV1alpha1) RESTClient() rest.Interface {

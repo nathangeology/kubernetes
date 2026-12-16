@@ -926,6 +926,12 @@ const (
 	// Enables controlling pod ranking on replicaset scale-down.
 	PodDeletionCost featuregate.Feature = "PodDeletionCost"
 
+	// owner: @omerap12, @nathangeology
+	// kep: https://kep.k8s.io/5982
+	//
+	// Enables PodDeletionPreference and PodDeletionPreferenceSlice resources.
+	PodDeletionPreference featuregate.Feature = "PodDeletionPreference"
+
 	// owner: @danielvegamyhre @ameukam
 	// kep: https://kep.k8s.io/4443
 	//
@@ -1986,6 +1992,10 @@ var defaultVersionedKubernetesFeatureGates = map[featuregate.Feature]featuregate
 		{Version: version.MustParse("1.22"), Default: true, PreRelease: featuregate.Beta},
 	},
 
+	PodDeletionPreference: {
+		{Version: version.MustParse("1.38"), Default: false, PreRelease: featuregate.Alpha},
+	},
+
 	PodFailurePolicyName: {
 		{Version: version.MustParse("1.38"), Default: false, PreRelease: featuregate.Alpha},
 	},
@@ -2793,6 +2803,8 @@ var defaultKubernetesFeatureGateDependencies = map[featuregate.Feature][]feature
 	PodCertificateRequest: {},
 
 	PodDeletionCost: {},
+
+	PodDeletionPreference: {},
 
 	PodFailurePolicyName: {},
 

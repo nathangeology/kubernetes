@@ -150,6 +150,86 @@ func (EvictionTarget) SwaggerDoc() map[string]string {
 	return map_EvictionTarget
 }
 
+var map_PodDeletionPreference = map[string]string{
+	"":         "PodDeletionPreference describes an actor's advisory preference for deleting pods belonging to one controller. Scores are published separately in PodDeletionPreferenceSlice objects owned by the preference.",
+	"metadata": "metadata is the standard object metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
+	"spec":     "spec identifies the actor and the target of the preference. The spec is immutable after creation.",
+}
+
+func (PodDeletionPreference) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreference
+}
+
+var map_PodDeletionPreferenceList = map[string]string{
+	"":         "PodDeletionPreferenceList contains a list of PodDeletionPreference resources.",
+	"metadata": "metadata is the standard list metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
+	"items":    "items is the list of PodDeletionPreferences.",
+}
+
+func (PodDeletionPreferenceList) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreferenceList
+}
+
+var map_PodDeletionPreferenceSlice = map[string]string{
+	"":         "PodDeletionPreferenceSlice contains a chunk of an actor's pod deletion scores. Slices are owned by a PodDeletionPreference through a controller owner reference. A slice carries the lifecycle.k8s.io/preference-name label to identify its parent for label-selector queries.",
+	"metadata": "metadata is the standard object metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
+	"spec":     "spec contains the actor's scores for a subset of pods.",
+}
+
+func (PodDeletionPreferenceSlice) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreferenceSlice
+}
+
+var map_PodDeletionPreferenceSliceList = map[string]string{
+	"":         "PodDeletionPreferenceSliceList contains a list of PodDeletionPreferenceSlice resources.",
+	"metadata": "metadata is the standard list metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
+	"items":    "items is the list of PodDeletionPreferenceSlices.",
+}
+
+func (PodDeletionPreferenceSliceList) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreferenceSliceList
+}
+
+var map_PodDeletionPreferenceSliceSpec = map[string]string{
+	"":               "PodDeletionPreferenceSliceSpec contains a chunk of an actor's pod deletion scores.",
+	"lastUpdateTime": "lastUpdateTime is when the actor last changed the scores in this slice. It is informational; entries do not expire based on this timestamp.",
+	"scores":         "scores contains at most 200 pod scores, keyed by uid. Entries for different incarnations of a pod may share podName. Consumers merge entries for the same UID across slices owned by the preference and ignore entries whose UID does not match the live pod.",
+}
+
+func (PodDeletionPreferenceSliceSpec) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreferenceSliceSpec
+}
+
+var map_PodDeletionPreferenceSpec = map[string]string{
+	"":       "PodDeletionPreferenceSpec identifies the actor and target of a PodDeletionPreference.",
+	"actor":  "actor identifies the writer as a DNS subdomain, for example \"horizontalpodautoscaler.autoscaling.k8s.io\" or \"karpenter.sh\".",
+	"target": "target identifies the pods for which this actor has a deletion preference.",
+}
+
+func (PodDeletionPreferenceSpec) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreferenceSpec
+}
+
+var map_PodDeletionPreferenceTarget = map[string]string{
+	"":              "PodDeletionPreferenceTarget identifies the pods for which an actor has a deletion preference.",
+	"controllerRef": "controllerRef references the pods' controller owner. The reference is copied from the pods' owner reference with controller: true. The referenced object is either in the same namespace as the preference or is cluster-scoped.",
+}
+
+func (PodDeletionPreferenceTarget) SwaggerDoc() map[string]string {
+	return map_PodDeletionPreferenceTarget
+}
+
+var map_PodDeletionScore = map[string]string{
+	"":        "PodDeletionScore is one actor's advisory deletion preference for one pod.",
+	"podName": "podName is the name of the pod in the slice's namespace.",
+	"uid":     "uid is the UID of the pod. Consumers ignore an entry whose UID does not match the live pod.",
+	"score":   "score expresses deletion preference from 1 to 1000. Higher scores mean delete first; 1 is the weakest opinion.",
+}
+
+func (PodDeletionScore) SwaggerDoc() map[string]string {
+	return map_PodDeletionScore
+}
+
 var map_Requester = map[string]string{
 	"":       "Requester allows you to identify the entity, that requested the eviction of the target.",
 	"name":   "name allows you to identify the entity, that requested the eviction of the target.\n\nIt must be a valid domain-prefixed key (such as \"acme.io/foo\"). This field must be unique for each requester. This field is required.",
@@ -172,6 +252,18 @@ var map_ResponderStatus = map[string]string{
 
 func (ResponderStatus) SwaggerDoc() map[string]string {
 	return map_ResponderStatus
+}
+
+var map_TargetReference = map[string]string{
+	"":           "TargetReference identifies an API object by group, version, kind, name and UID.",
+	"apiVersion": "apiVersion is the API group and version of the referenced object, in the form \"group/version\", or \"v1\" for the core API group.",
+	"kind":       "kind is the kind of the referenced object.",
+	"name":       "name is the name of the referenced object. The target is in the same namespace as the referencing object, or is cluster-scoped.",
+	"uid":        "uid is the UID of the referenced object.",
+}
+
+func (TargetReference) SwaggerDoc() map[string]string {
+	return map_TargetReference
 }
 
 var map_TargetResponder = map[string]string{

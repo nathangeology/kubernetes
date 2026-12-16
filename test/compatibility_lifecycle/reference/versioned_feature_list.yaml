@@ -1603,6 +1603,12 @@
     lockToDefault: false
     preRelease: Beta
     version: "1.22"
+- name: PodDeletionPreference
+  versionedSpecs:
+  - default: false
+    lockToDefault: false
+    preRelease: Alpha
+    version: "1.38"
 - name: PodFailurePolicyName
   versionedSpecs:
   - default: false

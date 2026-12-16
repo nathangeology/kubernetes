@@ -58,6 +58,40 @@
         "patch",
         "update"
       ]
+    },
+    {
+      "kind": "PodDeletionPreference",
+      "name": "poddeletionpreferences",
+      "namespaced": true,
+      "singularName": "poddeletionpreference",
+      "storageVersionHash": "vvxB0mLwrCo=",
+      "verbs": [
+        "create",
+        "delete",
+        "deletecollection",
+        "get",
+        "list",
+        "patch",
+        "update",
+        "watch"
+      ]
+    },
+    {
+      "kind": "PodDeletionPreferenceSlice",
+      "name": "poddeletionpreferenceslices",
+      "namespaced": true,
+      "singularName": "poddeletionpreferenceslice",
+      "storageVersionHash": "kk3+kQjwXxg=",
+      "verbs": [
+        "create",
+        "delete",
+        "deletecollection",
+        "get",
+        "list",
+        "patch",
+        "update",
+        "watch"
+      ]
     }
   ]
 }

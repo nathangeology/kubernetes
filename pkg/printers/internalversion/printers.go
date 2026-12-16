@@ -585,6 +585,19 @@ var (
 		{Name: "Intent", Type: "string", Description: lifecyclev1alpha1.EvictionRequestSpec{}.SwaggerDoc()["intent"]},
 		{Name: "Age", Type: "string", Description: metav1.ObjectMeta{}.SwaggerDoc()["creationTimestamp"]},
 	}
+	podDeletionPreferenceColumnDefinitions = []metav1.TableColumnDefinition{
+		{Name: "Name", Type: "string", Format: "name", Description: metav1.ObjectMeta{}.SwaggerDoc()["name"]},
+		{Name: "Actor", Type: "string", Description: lifecyclev1alpha1.PodDeletionPreferenceSpec{}.SwaggerDoc()["actor"]},
+		{Name: "Target", Type: "string", Description: lifecyclev1alpha1.PodDeletionPreferenceSpec{}.SwaggerDoc()["target"]},
+		{Name: "Age", Type: "string", Description: metav1.ObjectMeta{}.SwaggerDoc()["creationTimestamp"]},
+	}
+	podDeletionPreferenceSliceColumnDefinitions = []metav1.TableColumnDefinition{
+		{Name: "Name", Type: "string", Format: "name", Description: metav1.ObjectMeta{}.SwaggerDoc()["name"]},
+		{Name: "Preference", Type: "string", Description: lifecyclev1alpha1.PodDeletionPreferenceSlice{}.SwaggerDoc()[""]},
+		{Name: "Scores", Type: "integer", Description: lifecyclev1alpha1.PodDeletionPreferenceSliceSpec{}.SwaggerDoc()["scores"]},
+		{Name: "Last Update", Type: "string", Description: lifecyclev1alpha1.PodDeletionPreferenceSliceSpec{}.SwaggerDoc()["lastUpdateTime"]},
+		{Name: "Age", Type: "string", Description: metav1.ObjectMeta{}.SwaggerDoc()["creationTimestamp"]},
+	}
 	evictionColumnDefinitions = []metav1.TableColumnDefinition{
 		{Name: "Name", Type: "string", Format: "name", Description: metav1.ObjectMeta{}.SwaggerDoc()["name"]},
 		{Name: "Target", Type: "string", Description: lifecyclev1alpha1.EvictionSpec{}.SwaggerDoc()["target"]},
@@ -801,6 +814,12 @@ func AddHandlers(h printers.PrintHandler) {
 
 	_ = h.TableHandler(evictionRequestColumnDefinitions, printEvictionRequest)
 	_ = h.TableHandler(evictionRequestColumnDefinitions, printEvictionRequestList)
+
+	_ = h.TableHandler(podDeletionPreferenceColumnDefinitions, printPodDeletionPreference)
+	_ = h.TableHandler(podDeletionPreferenceColumnDefinitions, printPodDeletionPreferenceList)
+
+	_ = h.TableHandler(podDeletionPreferenceSliceColumnDefinitions, printPodDeletionPreferenceSlice)
+	_ = h.TableHandler(podDeletionPreferenceSliceColumnDefinitions, printPodDeletionPreferenceSliceList)
 
 	_ = h.TableHandler(evictionColumnDefinitions, printEviction)
 	_ = h.TableHandler(evictionColumnDefinitions, printEvictionList)
@@ -3631,6 +3650,62 @@ func printEvictionRequestList(list *lifecycle.EvictionRequestList, options print
 	rows := make([]metav1.TableRow, 0, len(list.Items))
 	for i := range list.Items {
 		r, err := printEvictionRequest(&list.Items[i], options)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, r...)
+	}
+	return rows, nil
+}
+
+func printPodDeletionPreference(obj *lifecycle.PodDeletionPreference, options printers.GenerateOptions) ([]metav1.TableRow, error) {
+	row := metav1.TableRow{
+		Object: runtime.RawExtension{Object: obj},
+	}
+
+	target := "<unset>"
+	if ref := obj.Spec.Target.ControllerRef; ref != nil {
+		target = fmt.Sprintf("%s/%s", ref.Kind, ref.Name)
+	}
+	row.Cells = append(row.Cells, obj.Name, obj.Spec.Actor, target, translateTimestampSince(obj.CreationTimestamp))
+
+	return []metav1.TableRow{row}, nil
+}
+
+func printPodDeletionPreferenceList(list *lifecycle.PodDeletionPreferenceList, options printers.GenerateOptions) ([]metav1.TableRow, error) {
+	rows := make([]metav1.TableRow, 0, len(list.Items))
+	for i := range list.Items {
+		r, err := printPodDeletionPreference(&list.Items[i], options)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, r...)
+	}
+	return rows, nil
+}
+
+func printPodDeletionPreferenceSlice(obj *lifecycle.PodDeletionPreferenceSlice, options printers.GenerateOptions) ([]metav1.TableRow, error) {
+	row := metav1.TableRow{
+		Object: runtime.RawExtension{Object: obj},
+	}
+
+	preference, ok := obj.Labels[lifecyclev1alpha1.PodDeletionPreferenceNameLabelKey]
+	if !ok {
+		preference = "<unset>"
+	}
+	lastUpdate := "<none>"
+	if obj.Spec.LastUpdateTime != nil {
+		lastUpdate = translateTimestampSince(*obj.Spec.LastUpdateTime)
+	}
+	row.Cells = append(row.Cells, obj.Name, preference, int64(len(obj.Spec.Scores)), lastUpdate, translateTimestampSince(obj.CreationTimestamp))
+
+	return []metav1.TableRow{row}, nil
+}
+
+func printPodDeletionPreferenceSliceList(list *lifecycle.PodDeletionPreferenceSliceList, options printers.GenerateOptions) ([]metav1.TableRow, error) {
+	rows := make([]metav1.TableRow, 0, len(list.Items))
+	for i := range list.Items {
+		r, err := printPodDeletionPreferenceSlice(&list.Items[i], options)
 		if err != nil {
 			return nil, err
 		}

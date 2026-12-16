@@ -1396,10 +1396,24 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &applyconfigurationslifecyclev1alpha1.EvictionStatusApplyConfiguration{}
 	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("EvictionTarget"):
 		return &applyconfigurationslifecyclev1alpha1.EvictionTargetApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("PodDeletionPreference"):
+		return &applyconfigurationslifecyclev1alpha1.PodDeletionPreferenceApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("PodDeletionPreferenceSlice"):
+		return &applyconfigurationslifecyclev1alpha1.PodDeletionPreferenceSliceApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("PodDeletionPreferenceSliceSpec"):
+		return &applyconfigurationslifecyclev1alpha1.PodDeletionPreferenceSliceSpecApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("PodDeletionPreferenceSpec"):
+		return &applyconfigurationslifecyclev1alpha1.PodDeletionPreferenceSpecApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("PodDeletionPreferenceTarget"):
+		return &applyconfigurationslifecyclev1alpha1.PodDeletionPreferenceTargetApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("PodDeletionScore"):
+		return &applyconfigurationslifecyclev1alpha1.PodDeletionScoreApplyConfiguration{}
 	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("Requester"):
 		return &applyconfigurationslifecyclev1alpha1.RequesterApplyConfiguration{}
 	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("ResponderStatus"):
 		return &applyconfigurationslifecyclev1alpha1.ResponderStatusApplyConfiguration{}
+	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("TargetReference"):
+		return &applyconfigurationslifecyclev1alpha1.TargetReferenceApplyConfiguration{}
 	case lifecyclev1alpha1.SchemeGroupVersion.WithKind("TargetResponder"):
 		return &applyconfigurationslifecyclev1alpha1.TargetResponderApplyConfiguration{}
 

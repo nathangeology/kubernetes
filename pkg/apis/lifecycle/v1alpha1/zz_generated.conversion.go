@@ -157,6 +157,86 @@ func RegisterConversions(s *runtime.Scheme) error {
 	}); err != nil {
 		return err
 	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreference)(nil), (*lifecycle.PodDeletionPreference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreference_To_lifecycle_PodDeletionPreference(a.(*lifecyclev1alpha1.PodDeletionPreference), b.(*lifecycle.PodDeletionPreference), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreference)(nil), (*lifecyclev1alpha1.PodDeletionPreference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreference_To_v1alpha1_PodDeletionPreference(a.(*lifecycle.PodDeletionPreference), b.(*lifecyclev1alpha1.PodDeletionPreference), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreferenceList)(nil), (*lifecycle.PodDeletionPreferenceList)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreferenceList_To_lifecycle_PodDeletionPreferenceList(a.(*lifecyclev1alpha1.PodDeletionPreferenceList), b.(*lifecycle.PodDeletionPreferenceList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreferenceList)(nil), (*lifecyclev1alpha1.PodDeletionPreferenceList)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreferenceList_To_v1alpha1_PodDeletionPreferenceList(a.(*lifecycle.PodDeletionPreferenceList), b.(*lifecyclev1alpha1.PodDeletionPreferenceList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreferenceSlice)(nil), (*lifecycle.PodDeletionPreferenceSlice)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreferenceSlice_To_lifecycle_PodDeletionPreferenceSlice(a.(*lifecyclev1alpha1.PodDeletionPreferenceSlice), b.(*lifecycle.PodDeletionPreferenceSlice), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreferenceSlice)(nil), (*lifecyclev1alpha1.PodDeletionPreferenceSlice)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreferenceSlice_To_v1alpha1_PodDeletionPreferenceSlice(a.(*lifecycle.PodDeletionPreferenceSlice), b.(*lifecyclev1alpha1.PodDeletionPreferenceSlice), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreferenceSliceList)(nil), (*lifecycle.PodDeletionPreferenceSliceList)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreferenceSliceList_To_lifecycle_PodDeletionPreferenceSliceList(a.(*lifecyclev1alpha1.PodDeletionPreferenceSliceList), b.(*lifecycle.PodDeletionPreferenceSliceList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreferenceSliceList)(nil), (*lifecyclev1alpha1.PodDeletionPreferenceSliceList)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreferenceSliceList_To_v1alpha1_PodDeletionPreferenceSliceList(a.(*lifecycle.PodDeletionPreferenceSliceList), b.(*lifecyclev1alpha1.PodDeletionPreferenceSliceList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreferenceSliceSpec)(nil), (*lifecycle.PodDeletionPreferenceSliceSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreferenceSliceSpec_To_lifecycle_PodDeletionPreferenceSliceSpec(a.(*lifecyclev1alpha1.PodDeletionPreferenceSliceSpec), b.(*lifecycle.PodDeletionPreferenceSliceSpec), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreferenceSliceSpec)(nil), (*lifecyclev1alpha1.PodDeletionPreferenceSliceSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreferenceSliceSpec_To_v1alpha1_PodDeletionPreferenceSliceSpec(a.(*lifecycle.PodDeletionPreferenceSliceSpec), b.(*lifecyclev1alpha1.PodDeletionPreferenceSliceSpec), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreferenceSpec)(nil), (*lifecycle.PodDeletionPreferenceSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreferenceSpec_To_lifecycle_PodDeletionPreferenceSpec(a.(*lifecyclev1alpha1.PodDeletionPreferenceSpec), b.(*lifecycle.PodDeletionPreferenceSpec), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreferenceSpec)(nil), (*lifecyclev1alpha1.PodDeletionPreferenceSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreferenceSpec_To_v1alpha1_PodDeletionPreferenceSpec(a.(*lifecycle.PodDeletionPreferenceSpec), b.(*lifecyclev1alpha1.PodDeletionPreferenceSpec), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionPreferenceTarget)(nil), (*lifecycle.PodDeletionPreferenceTarget)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionPreferenceTarget_To_lifecycle_PodDeletionPreferenceTarget(a.(*lifecyclev1alpha1.PodDeletionPreferenceTarget), b.(*lifecycle.PodDeletionPreferenceTarget), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionPreferenceTarget)(nil), (*lifecyclev1alpha1.PodDeletionPreferenceTarget)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionPreferenceTarget_To_v1alpha1_PodDeletionPreferenceTarget(a.(*lifecycle.PodDeletionPreferenceTarget), b.(*lifecyclev1alpha1.PodDeletionPreferenceTarget), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.PodDeletionScore)(nil), (*lifecycle.PodDeletionScore)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_PodDeletionScore_To_lifecycle_PodDeletionScore(a.(*lifecyclev1alpha1.PodDeletionScore), b.(*lifecycle.PodDeletionScore), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.PodDeletionScore)(nil), (*lifecyclev1alpha1.PodDeletionScore)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_PodDeletionScore_To_v1alpha1_PodDeletionScore(a.(*lifecycle.PodDeletionScore), b.(*lifecyclev1alpha1.PodDeletionScore), scope)
+	}); err != nil {
+		return err
+	}
 	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.Requester)(nil), (*lifecycle.Requester)(nil), func(a, b interface{}, scope conversion.Scope) error {
 		return Convert_v1alpha1_Requester_To_lifecycle_Requester(a.(*lifecyclev1alpha1.Requester), b.(*lifecycle.Requester), scope)
 	}); err != nil {
@@ -174,6 +254,16 @@ func RegisterConversions(s *runtime.Scheme) error {
 	}
 	if err := s.AddGeneratedConversionFunc((*lifecycle.ResponderStatus)(nil), (*lifecyclev1alpha1.ResponderStatus)(nil), func(a, b interface{}, scope conversion.Scope) error {
 		return Convert_lifecycle_ResponderStatus_To_v1alpha1_ResponderStatus(a.(*lifecycle.ResponderStatus), b.(*lifecyclev1alpha1.ResponderStatus), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecyclev1alpha1.TargetReference)(nil), (*lifecycle.TargetReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha1_TargetReference_To_lifecycle_TargetReference(a.(*lifecyclev1alpha1.TargetReference), b.(*lifecycle.TargetReference), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*lifecycle.TargetReference)(nil), (*lifecyclev1alpha1.TargetReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_lifecycle_TargetReference_To_v1alpha1_TargetReference(a.(*lifecycle.TargetReference), b.(*lifecyclev1alpha1.TargetReference), scope)
 	}); err != nil {
 		return err
 	}
@@ -458,6 +548,182 @@ func Convert_lifecycle_EvictionTarget_To_v1alpha1_EvictionTarget(in *lifecycle.E
 	return autoConvert_lifecycle_EvictionTarget_To_v1alpha1_EvictionTarget(in, out, s)
 }
 
+func autoConvert_v1alpha1_PodDeletionPreference_To_lifecycle_PodDeletionPreference(in *lifecyclev1alpha1.PodDeletionPreference, out *lifecycle.PodDeletionPreference, s conversion.Scope) error {
+	out.ObjectMeta = in.ObjectMeta
+	if err := Convert_v1alpha1_PodDeletionPreferenceSpec_To_lifecycle_PodDeletionPreferenceSpec(&in.Spec, &out.Spec, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreference_To_lifecycle_PodDeletionPreference is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreference_To_lifecycle_PodDeletionPreference(in *lifecyclev1alpha1.PodDeletionPreference, out *lifecycle.PodDeletionPreference, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreference_To_lifecycle_PodDeletionPreference(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreference_To_v1alpha1_PodDeletionPreference(in *lifecycle.PodDeletionPreference, out *lifecyclev1alpha1.PodDeletionPreference, s conversion.Scope) error {
+	out.ObjectMeta = in.ObjectMeta
+	if err := Convert_lifecycle_PodDeletionPreferenceSpec_To_v1alpha1_PodDeletionPreferenceSpec(&in.Spec, &out.Spec, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreference_To_v1alpha1_PodDeletionPreference is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreference_To_v1alpha1_PodDeletionPreference(in *lifecycle.PodDeletionPreference, out *lifecyclev1alpha1.PodDeletionPreference, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreference_To_v1alpha1_PodDeletionPreference(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionPreferenceList_To_lifecycle_PodDeletionPreferenceList(in *lifecyclev1alpha1.PodDeletionPreferenceList, out *lifecycle.PodDeletionPreferenceList, s conversion.Scope) error {
+	out.ListMeta = in.ListMeta
+	out.Items = *(*[]lifecycle.PodDeletionPreference)(unsafe.Pointer(&in.Items))
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreferenceList_To_lifecycle_PodDeletionPreferenceList is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreferenceList_To_lifecycle_PodDeletionPreferenceList(in *lifecyclev1alpha1.PodDeletionPreferenceList, out *lifecycle.PodDeletionPreferenceList, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreferenceList_To_lifecycle_PodDeletionPreferenceList(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreferenceList_To_v1alpha1_PodDeletionPreferenceList(in *lifecycle.PodDeletionPreferenceList, out *lifecyclev1alpha1.PodDeletionPreferenceList, s conversion.Scope) error {
+	out.ListMeta = in.ListMeta
+	out.Items = *(*[]lifecyclev1alpha1.PodDeletionPreference)(unsafe.Pointer(&in.Items))
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreferenceList_To_v1alpha1_PodDeletionPreferenceList is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreferenceList_To_v1alpha1_PodDeletionPreferenceList(in *lifecycle.PodDeletionPreferenceList, out *lifecyclev1alpha1.PodDeletionPreferenceList, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreferenceList_To_v1alpha1_PodDeletionPreferenceList(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionPreferenceSlice_To_lifecycle_PodDeletionPreferenceSlice(in *lifecyclev1alpha1.PodDeletionPreferenceSlice, out *lifecycle.PodDeletionPreferenceSlice, s conversion.Scope) error {
+	out.ObjectMeta = in.ObjectMeta
+	if err := Convert_v1alpha1_PodDeletionPreferenceSliceSpec_To_lifecycle_PodDeletionPreferenceSliceSpec(&in.Spec, &out.Spec, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreferenceSlice_To_lifecycle_PodDeletionPreferenceSlice is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreferenceSlice_To_lifecycle_PodDeletionPreferenceSlice(in *lifecyclev1alpha1.PodDeletionPreferenceSlice, out *lifecycle.PodDeletionPreferenceSlice, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreferenceSlice_To_lifecycle_PodDeletionPreferenceSlice(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreferenceSlice_To_v1alpha1_PodDeletionPreferenceSlice(in *lifecycle.PodDeletionPreferenceSlice, out *lifecyclev1alpha1.PodDeletionPreferenceSlice, s conversion.Scope) error {
+	out.ObjectMeta = in.ObjectMeta
+	if err := Convert_lifecycle_PodDeletionPreferenceSliceSpec_To_v1alpha1_PodDeletionPreferenceSliceSpec(&in.Spec, &out.Spec, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreferenceSlice_To_v1alpha1_PodDeletionPreferenceSlice is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreferenceSlice_To_v1alpha1_PodDeletionPreferenceSlice(in *lifecycle.PodDeletionPreferenceSlice, out *lifecyclev1alpha1.PodDeletionPreferenceSlice, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreferenceSlice_To_v1alpha1_PodDeletionPreferenceSlice(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionPreferenceSliceList_To_lifecycle_PodDeletionPreferenceSliceList(in *lifecyclev1alpha1.PodDeletionPreferenceSliceList, out *lifecycle.PodDeletionPreferenceSliceList, s conversion.Scope) error {
+	out.ListMeta = in.ListMeta
+	out.Items = *(*[]lifecycle.PodDeletionPreferenceSlice)(unsafe.Pointer(&in.Items))
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreferenceSliceList_To_lifecycle_PodDeletionPreferenceSliceList is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreferenceSliceList_To_lifecycle_PodDeletionPreferenceSliceList(in *lifecyclev1alpha1.PodDeletionPreferenceSliceList, out *lifecycle.PodDeletionPreferenceSliceList, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreferenceSliceList_To_lifecycle_PodDeletionPreferenceSliceList(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreferenceSliceList_To_v1alpha1_PodDeletionPreferenceSliceList(in *lifecycle.PodDeletionPreferenceSliceList, out *lifecyclev1alpha1.PodDeletionPreferenceSliceList, s conversion.Scope) error {
+	out.ListMeta = in.ListMeta
+	out.Items = *(*[]lifecyclev1alpha1.PodDeletionPreferenceSlice)(unsafe.Pointer(&in.Items))
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreferenceSliceList_To_v1alpha1_PodDeletionPreferenceSliceList is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreferenceSliceList_To_v1alpha1_PodDeletionPreferenceSliceList(in *lifecycle.PodDeletionPreferenceSliceList, out *lifecyclev1alpha1.PodDeletionPreferenceSliceList, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreferenceSliceList_To_v1alpha1_PodDeletionPreferenceSliceList(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionPreferenceSliceSpec_To_lifecycle_PodDeletionPreferenceSliceSpec(in *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec, out *lifecycle.PodDeletionPreferenceSliceSpec, s conversion.Scope) error {
+	*out = *(*lifecycle.PodDeletionPreferenceSliceSpec)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreferenceSliceSpec_To_lifecycle_PodDeletionPreferenceSliceSpec is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreferenceSliceSpec_To_lifecycle_PodDeletionPreferenceSliceSpec(in *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec, out *lifecycle.PodDeletionPreferenceSliceSpec, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreferenceSliceSpec_To_lifecycle_PodDeletionPreferenceSliceSpec(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreferenceSliceSpec_To_v1alpha1_PodDeletionPreferenceSliceSpec(in *lifecycle.PodDeletionPreferenceSliceSpec, out *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec, s conversion.Scope) error {
+	*out = *(*lifecyclev1alpha1.PodDeletionPreferenceSliceSpec)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreferenceSliceSpec_To_v1alpha1_PodDeletionPreferenceSliceSpec is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreferenceSliceSpec_To_v1alpha1_PodDeletionPreferenceSliceSpec(in *lifecycle.PodDeletionPreferenceSliceSpec, out *lifecyclev1alpha1.PodDeletionPreferenceSliceSpec, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreferenceSliceSpec_To_v1alpha1_PodDeletionPreferenceSliceSpec(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionPreferenceSpec_To_lifecycle_PodDeletionPreferenceSpec(in *lifecyclev1alpha1.PodDeletionPreferenceSpec, out *lifecycle.PodDeletionPreferenceSpec, s conversion.Scope) error {
+	*out = *(*lifecycle.PodDeletionPreferenceSpec)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreferenceSpec_To_lifecycle_PodDeletionPreferenceSpec is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreferenceSpec_To_lifecycle_PodDeletionPreferenceSpec(in *lifecyclev1alpha1.PodDeletionPreferenceSpec, out *lifecycle.PodDeletionPreferenceSpec, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreferenceSpec_To_lifecycle_PodDeletionPreferenceSpec(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreferenceSpec_To_v1alpha1_PodDeletionPreferenceSpec(in *lifecycle.PodDeletionPreferenceSpec, out *lifecyclev1alpha1.PodDeletionPreferenceSpec, s conversion.Scope) error {
+	*out = *(*lifecyclev1alpha1.PodDeletionPreferenceSpec)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreferenceSpec_To_v1alpha1_PodDeletionPreferenceSpec is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreferenceSpec_To_v1alpha1_PodDeletionPreferenceSpec(in *lifecycle.PodDeletionPreferenceSpec, out *lifecyclev1alpha1.PodDeletionPreferenceSpec, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreferenceSpec_To_v1alpha1_PodDeletionPreferenceSpec(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionPreferenceTarget_To_lifecycle_PodDeletionPreferenceTarget(in *lifecyclev1alpha1.PodDeletionPreferenceTarget, out *lifecycle.PodDeletionPreferenceTarget, s conversion.Scope) error {
+	*out = *(*lifecycle.PodDeletionPreferenceTarget)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionPreferenceTarget_To_lifecycle_PodDeletionPreferenceTarget is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionPreferenceTarget_To_lifecycle_PodDeletionPreferenceTarget(in *lifecyclev1alpha1.PodDeletionPreferenceTarget, out *lifecycle.PodDeletionPreferenceTarget, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionPreferenceTarget_To_lifecycle_PodDeletionPreferenceTarget(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionPreferenceTarget_To_v1alpha1_PodDeletionPreferenceTarget(in *lifecycle.PodDeletionPreferenceTarget, out *lifecyclev1alpha1.PodDeletionPreferenceTarget, s conversion.Scope) error {
+	*out = *(*lifecyclev1alpha1.PodDeletionPreferenceTarget)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionPreferenceTarget_To_v1alpha1_PodDeletionPreferenceTarget is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionPreferenceTarget_To_v1alpha1_PodDeletionPreferenceTarget(in *lifecycle.PodDeletionPreferenceTarget, out *lifecyclev1alpha1.PodDeletionPreferenceTarget, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionPreferenceTarget_To_v1alpha1_PodDeletionPreferenceTarget(in, out, s)
+}
+
+func autoConvert_v1alpha1_PodDeletionScore_To_lifecycle_PodDeletionScore(in *lifecyclev1alpha1.PodDeletionScore, out *lifecycle.PodDeletionScore, s conversion.Scope) error {
+	*out = *(*lifecycle.PodDeletionScore)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_v1alpha1_PodDeletionScore_To_lifecycle_PodDeletionScore is an autogenerated conversion function.
+func Convert_v1alpha1_PodDeletionScore_To_lifecycle_PodDeletionScore(in *lifecyclev1alpha1.PodDeletionScore, out *lifecycle.PodDeletionScore, s conversion.Scope) error {
+	return autoConvert_v1alpha1_PodDeletionScore_To_lifecycle_PodDeletionScore(in, out, s)
+}
+
+func autoConvert_lifecycle_PodDeletionScore_To_v1alpha1_PodDeletionScore(in *lifecycle.PodDeletionScore, out *lifecyclev1alpha1.PodDeletionScore, s conversion.Scope) error {
+	*out = *(*lifecyclev1alpha1.PodDeletionScore)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_lifecycle_PodDeletionScore_To_v1alpha1_PodDeletionScore is an autogenerated conversion function.
+func Convert_lifecycle_PodDeletionScore_To_v1alpha1_PodDeletionScore(in *lifecycle.PodDeletionScore, out *lifecyclev1alpha1.PodDeletionScore, s conversion.Scope) error {
+	return autoConvert_lifecycle_PodDeletionScore_To_v1alpha1_PodDeletionScore(in, out, s)
+}
+
 func autoConvert_v1alpha1_Requester_To_lifecycle_Requester(in *lifecyclev1alpha1.Requester, out *lifecycle.Requester, s conversion.Scope) error {
 	*out = *(*lifecycle.Requester)(unsafe.Pointer(in))
 	return nil
@@ -496,6 +762,26 @@ func autoConvert_lifecycle_ResponderStatus_To_v1alpha1_ResponderStatus(in *lifec
 // Convert_lifecycle_ResponderStatus_To_v1alpha1_ResponderStatus is an autogenerated conversion function.
 func Convert_lifecycle_ResponderStatus_To_v1alpha1_ResponderStatus(in *lifecycle.ResponderStatus, out *lifecyclev1alpha1.ResponderStatus, s conversion.Scope) error {
 	return autoConvert_lifecycle_ResponderStatus_To_v1alpha1_ResponderStatus(in, out, s)
+}
+
+func autoConvert_v1alpha1_TargetReference_To_lifecycle_TargetReference(in *lifecyclev1alpha1.TargetReference, out *lifecycle.TargetReference, s conversion.Scope) error {
+	*out = *(*lifecycle.TargetReference)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_v1alpha1_TargetReference_To_lifecycle_TargetReference is an autogenerated conversion function.
+func Convert_v1alpha1_TargetReference_To_lifecycle_TargetReference(in *lifecyclev1alpha1.TargetReference, out *lifecycle.TargetReference, s conversion.Scope) error {
+	return autoConvert_v1alpha1_TargetReference_To_lifecycle_TargetReference(in, out, s)
+}
+
+func autoConvert_lifecycle_TargetReference_To_v1alpha1_TargetReference(in *lifecycle.TargetReference, out *lifecyclev1alpha1.TargetReference, s conversion.Scope) error {
+	*out = *(*lifecyclev1alpha1.TargetReference)(unsafe.Pointer(in))
+	return nil
+}
+
+// Convert_lifecycle_TargetReference_To_v1alpha1_TargetReference is an autogenerated conversion function.
+func Convert_lifecycle_TargetReference_To_v1alpha1_TargetReference(in *lifecycle.TargetReference, out *lifecyclev1alpha1.TargetReference, s conversion.Scope) error {
+	return autoConvert_lifecycle_TargetReference_To_v1alpha1_TargetReference(in, out, s)
 }
 
 func autoConvert_v1alpha1_TargetResponder_To_lifecycle_TargetResponder(in *lifecyclev1alpha1.TargetResponder, out *lifecycle.TargetResponder, s conversion.Scope) error {

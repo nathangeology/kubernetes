@@ -82,6 +82,46 @@ func (in EvictionTarget) OpenAPIModelName() string {
 }
 
 // OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreference) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreference"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreferenceList) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceList"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreferenceSlice) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSlice"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreferenceSliceList) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSliceList"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreferenceSliceSpec) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSliceSpec"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreferenceSpec) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceSpec"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionPreferenceTarget) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionPreferenceTarget"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodDeletionScore) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.PodDeletionScore"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
 func (in Requester) OpenAPIModelName() string {
 	return "io.k8s.api.lifecycle.v1alpha1.Requester"
 }
@@ -89,6 +129,11 @@ func (in Requester) OpenAPIModelName() string {
 // OpenAPIModelName returns the OpenAPI model name for this type.
 func (in ResponderStatus) OpenAPIModelName() string {
 	return "io.k8s.api.lifecycle.v1alpha1.ResponderStatus"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in TargetReference) OpenAPIModelName() string {
+	return "io.k8s.api.lifecycle.v1alpha1.TargetReference"
 }
 
 // OpenAPIModelName returns the OpenAPI model name for this type.

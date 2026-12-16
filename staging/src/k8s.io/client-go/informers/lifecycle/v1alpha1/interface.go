@@ -28,6 +28,10 @@ type Interface interface {
 	Evictions() TypedEvictionInformer
 	// EvictionRequests returns a TypedEvictionRequestInformer.
 	EvictionRequests() TypedEvictionRequestInformer
+	// PodDeletionPreferences returns a TypedPodDeletionPreferenceInformer.
+	PodDeletionPreferences() TypedPodDeletionPreferenceInformer
+	// PodDeletionPreferenceSlices returns a TypedPodDeletionPreferenceSliceInformer.
+	PodDeletionPreferenceSlices() TypedPodDeletionPreferenceSliceInformer
 }
 
 type version struct {
@@ -49,4 +53,14 @@ func (v *version) Evictions() TypedEvictionInformer {
 // EvictionRequests returns a TypedEvictionRequestInformer.
 func (v *version) EvictionRequests() TypedEvictionRequestInformer {
 	return &evictionRequestInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
+}
+
+// PodDeletionPreferences returns a TypedPodDeletionPreferenceInformer.
+func (v *version) PodDeletionPreferences() TypedPodDeletionPreferenceInformer {
+	return &podDeletionPreferenceInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
+}
+
+// PodDeletionPreferenceSlices returns a TypedPodDeletionPreferenceSliceInformer.
+func (v *version) PodDeletionPreferenceSlices() TypedPodDeletionPreferenceSliceInformer {
+	return &podDeletionPreferenceSliceInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }

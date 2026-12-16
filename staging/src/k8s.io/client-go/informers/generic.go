@@ -318,6 +318,10 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Lifecycle().V1alpha1().Evictions().Informer()}, nil
 	case lifecyclev1alpha1.SchemeGroupVersion.WithResource("evictionrequests"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Lifecycle().V1alpha1().EvictionRequests().Informer()}, nil
+	case lifecyclev1alpha1.SchemeGroupVersion.WithResource("poddeletionpreferences"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Lifecycle().V1alpha1().PodDeletionPreferences().Informer()}, nil
+	case lifecyclev1alpha1.SchemeGroupVersion.WithResource("poddeletionpreferenceslices"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Lifecycle().V1alpha1().PodDeletionPreferenceSlices().Informer()}, nil
 
 		// Group=networking.k8s.io, Version=v1
 	case networkingv1.SchemeGroupVersion.WithResource("ipaddresses"):
