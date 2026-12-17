@@ -112,7 +112,11 @@ func topScoring(t *testing.T, scores scoreByPod, podCount, n int) sets.Set[int] 
 	return sets.New(order[:n]...)
 }
 
-func setupWithDeletionPreference(t *testing.T, servePreferenceAPI bool) (context.Context, *replicaset.ReplicaSetController, informers.SharedInformerFactory, clientset.Interface) {
+// setupPreferenceAPIOnly starts an apiserver and returns a client for it without
+// constructing a ReplicaSet controller. A caller that does not run the
+// controller must use this, because the controller constructor starts workqueue
+// goroutines that only ReplicaSetController.Run shuts down.
+func setupPreferenceAPIOnly(t *testing.T, servePreferenceAPI bool) (context.Context, *restclient.Config, clientset.Interface) {
 	t.Helper()
 	tCtx := ktesting.Init(t)
 	flags := framework.DefaultTestServerFlags()
@@ -129,6 +133,13 @@ func setupWithDeletionPreference(t *testing.T, servePreferenceAPI bool) (context
 	if err != nil {
 		t.Fatalf("Error in create clientset: %v", err)
 	}
+	tCtx.Cleanup(server.TearDownFn)
+	return tCtx, config, clientSet
+}
+
+func setupWithDeletionPreference(t *testing.T, servePreferenceAPI bool) (context.Context, *replicaset.ReplicaSetController, informers.SharedInformerFactory, clientset.Interface) {
+	t.Helper()
+	tCtx, config, clientSet := setupPreferenceAPIOnly(t, servePreferenceAPI)
 	informerFactory := informers.NewSharedInformerFactory(clientset.NewForConfigOrDie(restclient.AddUserAgent(config, "rs-informers")), 12*time.Hour)
 
 	rm, err := replicaset.NewReplicaSetController(
@@ -145,7 +156,6 @@ func setupWithDeletionPreference(t *testing.T, servePreferenceAPI bool) (context
 	if err != nil {
 		t.Fatalf("error creating ReplicaSet controller: %v", err)
 	}
-	tCtx.Cleanup(server.TearDownFn)
 	return tCtx, rm, informerFactory, clientSet
 }
 
@@ -589,7 +599,7 @@ func setupWithDeletionPreferenceGateOn(t *testing.T) (context.Context, *replicas
 // all, so a consumer's informer has nothing to watch.
 func TestPodDeletionPreferenceGateOffUnregistersResource(t *testing.T) {
 	featuregatetesting.SetFeatureGateDuringTest(t, utilfeature.DefaultFeatureGate, features.PodDeletionPreference, false)
-	_, _, _, c := setupWithDeletionPreference(t, false)
+	_, _, c := setupPreferenceAPIOnly(t, false)
 	ns := framework.CreateNamespaceOrDie(c, "rs-pdp-unregistered", t)
 	defer framework.DeleteNamespaceOrDie(c, ns, t)
 
